@@ -1,19 +1,19 @@
-// File: pages/categories.tsx
+import React, { useEffect, useMemo, useState } from 'react';
+import { get, onValue, ref, set, update } from 'firebase/database';
+import { useNavigate } from 'react-router-dom';
+import { Filter, Grid3X3, List, Search, Sparkles } from 'lucide-react';
 
-import React, { useEffect, useState } from "react";
-import { get, onValue, ref, set, update } from "firebase/database";
-import { database } from "@/lib/firebase";
-import { useCart } from "@/context/CartContext";
-import { useToast } from "@/hooks/use-toast";
-import { useNavigate } from "react-router-dom";
-import ProductCard from "@/components/ProductCard";
-import ProductDetailModal from "@/components/ProductDetailModal";
-import { Input } from "@/components/ui/input";
-import { Search, Filter, Sparkles, Grid, List, ArrowRight, Eye } from "lucide-react";
-import { getProductImage } from "@/lib/utils";
-import { snapshotToArray } from "@/lib/rtdb";
+import { database } from '@/lib/firebase';
+import { useCart } from '@/context/CartContext';
+import { useToast } from '@/hooks/use-toast';
+import ProductCard from '@/components/ProductCard';
+import ProductDetailModal from '@/components/ProductDetailModal';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { snapshotToArray } from '@/lib/rtdb';
+import PageTransition from '@/components/PageTransition';
 
-// Updated Product interface to match the rest of the app
 interface Product {
   id: string;
   name: string;
@@ -41,7 +41,7 @@ const CategoriesPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [viewerCount, setViewerCount] = useState(0);
@@ -52,45 +52,53 @@ const CategoriesPage: React.FC = () => {
 
   useEffect(() => {
     setLoading(true);
-    const unsubscribeProducts = onValue(ref(database, 'products'), (snapshot) => {
-      try {
-        const firebaseProducts = snapshotToArray<any>(snapshot.val()).map((product) => ({
-          id: String(product.id),
-          name: String(product.name || ''),
-          price: Number(product.mainPrice ?? product.price ?? 0),
-          originalPrice: product.originalPrice ?? undefined,
-          mainPrice: Number(product.mainPrice ?? product.price ?? 0),
-          offerPrice: product.offerPrice ?? undefined,
-          discount: product.discount ?? undefined,
-          category: String(product.category || 'Misc'),
-          stock: Number(product.stock ?? 0),
-          image: product.image,
-          mainImage: product.mainImage,
-          imageUrl: product.imageUrl,
-          mainImageUrl: product.mainImageUrl ?? product.mainImage ?? product.image ?? product.imageUrl,
-          description: product.description ?? '',
-          inStock: product.inStock ?? true,
-          featured: product.featured ?? false,
-          rating: Number(product.rating ?? 4.5),
-          tags: Array.isArray(product.tags) ? product.tags : [],
-        })) as Product[];
+    const unsubscribeProducts = onValue(
+      ref(database, 'products'),
+      (snapshot) => {
+        try {
+          const firebaseProducts = snapshotToArray<any>(snapshot.val()).map((product) => ({
+            id: String(product.id),
+            name: String(product.name || ''),
+            price: Number(product.mainPrice ?? product.price ?? 0),
+            originalPrice: product.originalPrice ?? undefined,
+            mainPrice: Number(product.mainPrice ?? product.price ?? 0),
+            offerPrice: product.offerPrice ?? undefined,
+            discount: product.discount ?? undefined,
+            category: String(product.category || 'Misc'),
+            stock: Number(product.stock ?? 0),
+            image: product.image,
+            mainImage: product.mainImage,
+            imageUrl: product.imageUrl,
+            mainImageUrl: product.mainImageUrl ?? product.mainImage ?? product.image ?? product.imageUrl,
+            description: product.description ?? '',
+            inStock: product.inStock ?? true,
+            featured: product.featured ?? false,
+            rating: Number(product.rating ?? 4.5),
+            tags: Array.isArray(product.tags) ? product.tags : [],
+          })) as Product[];
 
-        setProducts(firebaseProducts);
-        setCategories(['All', ...Array.from(new Set(firebaseProducts.map((p) => p.category).filter(Boolean)))]);
-      } catch (error) {
-        console.error("Error fetching data: ", error);
+          setProducts(firebaseProducts);
+          setCategories(['All', ...Array.from(new Set(firebaseProducts.map((product) => product.category).filter(Boolean)))]);
+        } catch (error) {
+          console.error('Error fetching data:', error);
+          setProducts([]);
+          setCategories(['All']);
+          toast({
+            title: 'Warning',
+            description: 'Unable to load products from Realtime Database.',
+            variant: 'default',
+          });
+        } finally {
+          setLoading(false);
+        }
+      },
+      (error) => {
+        console.error('Error fetching products:', error);
         setProducts([]);
         setCategories(['All']);
-        toast({ title: 'Warning', description: 'Unable to load products from Realtime Database.', variant: 'default' });
-      } finally {
         setLoading(false);
       }
-    }, (error) => {
-      console.error('Error fetching products:', error);
-      setProducts([]);
-      setCategories(['All']);
-      setLoading(false);
-    });
+    );
 
     const unsubscribeCategories = onValue(ref(database, 'categories'), (snapshot) => {
       const value = snapshot.val();
@@ -126,11 +134,10 @@ const CategoriesPage: React.FC = () => {
       }
     } catch (error) {
       console.error('Error updating viewer count:', error);
-      // Fallback: set a default count
       setViewerCount(1);
     }
   };
-  
+
   const handleAddToCart = (product: Product) => {
     addToCart({
       id: product.id,
@@ -140,18 +147,25 @@ const CategoriesPage: React.FC = () => {
       quantity: 1,
       mainImageUrl: product.mainImageUrl,
     });
-    toast({ title: '✅ Product added to cart successfully!' });
+    toast({ title: 'Added to cart', description: `${product.name} was added.` });
   };
 
   const handleDirectOrder = (product: Product) => {
-    navigate('/checkout', { state: { buyNowItem: {
-      id: product.id,
-      name: product.name,
-      price: product.price,
-      offerPrice: product.offerPrice,
-      quantity: 1,
-      mainImageUrl: product.mainImageUrl,
-    }}});
+    const imageUrl = product.mainImageUrl || product.mainImage || product.imageUrl || product.image;
+    navigate('/checkout', {
+      state: {
+        buyNowItem: {
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          offerPrice: product.offerPrice,
+          quantity: 1,
+          mainImageUrl: imageUrl,
+          mainImage: imageUrl,
+          imageUrl,
+        },
+      },
+    });
   };
 
   const handleProductClick = (product: Product) => {
@@ -164,171 +178,143 @@ const CategoriesPage: React.FC = () => {
     setSelectedProduct(null);
   };
 
-  const filteredProducts = products.filter(product => {
-    const categoryMatch = selectedCategory === 'All' || product.category === selectedCategory;
-    const searchMatch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
-    return categoryMatch && searchMatch;
-  });
+  const filteredProducts = useMemo(() => {
+    return products.filter((product) => {
+      const categoryMatch = selectedCategory === 'All' || product.category === selectedCategory;
+      const searchMatch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
+      return categoryMatch && searchMatch;
+    });
+  }, [products, searchTerm, selectedCategory]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-yellow-50 to-white relative overflow-hidden">
-      {/* Animated Background */}
-      <div className="fixed inset-0 bg-gradient-to-br from-green-50 via-yellow-50 to-white animate-pulse-slow"></div>
-      
-      <main className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 z-10">
-        {/* Categories List - Compact */}
-        <div className="mb-4 animate-slide-up">
-          <h2 className="text-xl font-bold text-green-900 mb-2">Categories</h2>
-          <div className="flex flex-wrap gap-2">
+    <PageTransition>
+      <div className="mx-auto min-h-screen max-w-7xl px-4 pb-20 pt-28 sm:px-6 lg:px-8">
+        <section className="premium-card overflow-hidden p-6 sm:p-8">
+          <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top_right,_rgba(16,185,129,0.14),_transparent_25%),radial-gradient(circle_at_bottom_left,_rgba(212,175,55,0.12),_transparent_20%)]" />
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="space-y-4">
+              <p className="section-label">Categories</p>
+              <h1 className="section-title">Browse by category and find your next favorite product</h1>
+              <p className="section-copy">
+                A cleaner way to browse the catalog by category, with the same search and filtering behavior already in place.
+              </p>
+            </div>
+            <div className="rounded-[26px] bg-slate-950 px-5 py-4 text-white shadow-lg">
+              <p className="text-[10px] font-black uppercase tracking-[0.32em] text-white/45">Visitors</p>
+              <p className="mt-2 text-2xl font-black tracking-tight">{viewerCount.toLocaleString()}</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="mt-6 premium-card p-4 sm:p-6">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="relative w-full lg:max-w-xl">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Input
+                type="text"
+                placeholder="Search products in this collection..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="premium-input pl-11"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`h-11 rounded-full px-4 text-sm font-semibold ${viewMode === 'grid' ? 'bg-slate-950 text-white' : 'border border-slate-200 bg-white text-slate-700'}`}
+              >
+                <Grid3X3 className="mr-2 h-4 w-4" />
+                Grid
+              </Button>
+              <Button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`h-11 rounded-full px-4 text-sm font-semibold ${viewMode === 'list' ? 'bg-slate-950 text-white' : 'border border-slate-200 bg-white text-slate-700'}`}
+              >
+                <List className="mr-2 h-4 w-4" />
+                List
+              </Button>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
             {categories.map((category) => (
               <button
                 key={category}
                 onClick={() => setSelectedCategory(category)}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-all duration-300 transform hover:scale-105 text-sm ${
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition-all ${
                   selectedCategory === category
-                    ? 'bg-green-700 text-white shadow-lg'
-                    : 'bg-green-100 text-green-800 hover:bg-green-200'
+                    ? 'bg-emerald-600 text-white'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-500 hover:text-emerald-700'
                 }`}
               >
                 {category}
               </button>
             ))}
           </div>
-        </div>
+        </section>
 
-        {/* Enhanced Filters (compact) */}
-        <div className="mb-4 p-3 bg-white rounded-2xl shadow-xl border border-green-200/50 animate-slide-up">
-          <div className="flex flex-col lg:flex-row gap-4">
-            {/* Search Input */}
-            <div className="relative flex-1 group">
-              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-green-400 w-5 h-5 group-focus-within:text-green-700 transition-colors duration-300" />
-              <Input
-                type="text"
-                placeholder="Search products in this category..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-12 w-full bg-green-50 border-green-200 text-green-900 placeholder-green-600/60 focus:border-green-400 focus:ring-green-400/20 rounded-xl h-11 text-base transition-all duration-300 hover:bg-green-100 focus:bg-white"
-              />
+        <section className="mt-8">
+          {loading ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-4">
+              {Array.from({ length: 8 }).map((_, index) => (
+                <div key={index} className="space-y-3">
+                  <Skeleton className="aspect-[4/5] w-full rounded-[28px]" />
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-4 w-1/2" />
+                </div>
+              ))}
             </div>
-            
-            {/* Category Filter */}
-            <div className="relative">
-              <Filter className="absolute left-4 top-1/2 transform -translate-y-1/2 text-green-400 w-5 h-5 pointer-events-none" />
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="pl-12 pr-8 py-2.5 bg-green-50 border border-green-200 rounded-xl text-green-900 focus:border-green-400 focus:ring-green-400/20 h-11 text-base font-medium appearance-none cursor-pointer transition-all duration-300 hover:bg-green-100 focus:bg-white"
-              >
-                {categories.map((cat) => (
-                  <option key={cat} value={cat} className="text-green-900">{cat}</option>
-                ))}
-              </select>
-              <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                <svg className="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </div>
-            </div>
-
-            {/* View Mode Toggle */}
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setViewMode('grid')}
-                className={`p-3 rounded-xl transition-all duration-300 ${
-                  viewMode === 'grid' 
-                    ? 'bg-green-700 text-white shadow-lg' 
-                    : 'bg-green-100 text-green-700 hover:bg-green-200'
-                }`}
-              >
-                <Grid className="w-5 h-5" />
-              </button>
-              <button
-                onClick={() => setViewMode('list')}
-                className={`p-3 rounded-xl transition-all duration-300 ${
-                  viewMode === 'list' 
-                    ? 'bg-green-700 text-white shadow-lg' 
-                    : 'bg-green-100 text-green-700 hover:bg-green-200'
-                }`}
-              >
-                <List className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Enhanced Shop All Button */}
-            <div className="flex items-center">
-              <button
-                onClick={() => navigate('/shop')}
-                className="bg-indigo-500 hover:bg-indigo-600 text-white font-semibold px-5 py-2.5 rounded-xl transition-all duration-300 transform hover:scale-105 hover:shadow-lg shadow-md group flex items-center text-sm"
-              >
-                <Sparkles className="w-4 h-4 mr-2 group-hover:scale-110 transition-transform duration-300" />
-                Shop All
-                <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform duration-300" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Products Grid */}
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="text-center">
-              <div className="w-16 h-16 border-4 border-green-200 border-t-green-700 rounded-full animate-spin mx-auto mb-4"></div>
-              <p className="text-green-800 text-lg font-medium">Loading premium products...</p>
-            </div>
-          </div>
-        ) : (
-          <div className={`animate-fade-in ${
-            viewMode === 'grid' 
-              ? 'grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6' 
-              : 'space-y-6'
-          }`}>
-            {filteredProducts.map((product, index) => (
-              <div 
-                key={product.id}
-                className="animate-slide-up"
-                style={{ animationDelay: `${index * 0.1}s` }}
-              >
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-4">
+              {filteredProducts.map((product) => (
                 <ProductCard
+                  key={product.id}
                   product={product}
                   handleAddToCart={handleAddToCart}
                   handleDirectOrder={handleDirectOrder}
                   onProductClick={handleProductClick}
                 />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {!loading && filteredProducts.length === 0 && (
-          <div className="text-center py-20 animate-fade-in">
-            <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Search className="w-12 h-12 text-green-400" />
+              ))}
             </div>
-            <h3 className="text-2xl font-bold text-green-800 mb-2">No products found</h3>
-            <p className="text-green-700 text-lg">Try adjusting your search or category filter.</p>
-          </div>
-        )}
+          )}
 
-        {/* Viewer Counter */}
-        <div className="mt-12 mb-8 flex justify-center">
-          <div className="bg-gradient-to-r from-green-600 to-green-700 text-white px-6 py-3 rounded-full shadow-lg flex items-center gap-2 animate-pulse-slow">
-            <Eye className="w-5 h-5" />
-            <span className="font-semibold text-sm">
-              {viewerCount > 0 ? `${viewerCount.toLocaleString()} visitors` : '1,234 visitors'}
-            </span>
-          </div>
-        </div>
-      </main>
+          {!loading && filteredProducts.length === 0 && (
+            <div className="premium-card mt-8 py-24 text-center">
+              <p className="text-[10px] font-black uppercase tracking-[0.35em] text-slate-500">
+                No matching products
+              </p>
+              <h2 className="mt-3 text-2xl font-black tracking-tight text-slate-950">
+                Try a different search term or category
+              </h2>
+              <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-slate-600">
+                We couldn’t find a product that matches the current filters, but you can reset them anytime.
+              </p>
+              <Button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('');
+                  setSelectedCategory('All');
+                }}
+                className="mt-6 h-11 rounded-full bg-slate-950 px-5 text-sm font-semibold text-white hover:bg-emerald-600"
+              >
+                Reset filters
+              </Button>
+            </div>
+          )}
+        </section>
 
-      {/* Product Detail Modal */}
-      <ProductDetailModal
-        product={selectedProduct}
-        isOpen={isProductModalOpen}
-        onClose={handleCloseProductModal}
-        handleAddToCart={handleAddToCart}
-        handleDirectOrder={handleDirectOrder}
-      />
-    </div>
+        <ProductDetailModal
+          product={selectedProduct}
+          isOpen={isProductModalOpen}
+          onClose={handleCloseProductModal}
+          handleAddToCart={handleAddToCart}
+          handleDirectOrder={handleDirectOrder}
+        />
+      </div>
+    </PageTransition>
   );
 };
 

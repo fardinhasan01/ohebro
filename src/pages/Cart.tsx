@@ -1,43 +1,41 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Trash2, Plus, Minus, ShoppingBag, ArrowRight, Sparkles } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Trash2, Plus, Minus, ShoppingBag, ArrowRight, Sparkles, Tag } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '@/context/CartContext';
+import { useToast } from '@/hooks/use-toast';
 import { getPrice, hasValidDiscount } from '@/lib/utils';
+import PageTransition from '@/components/PageTransition';
 
 const Cart = () => {
-  const { cart: cartItems, updateQuantity, removeFromCart, setCart: setCartItems } = useCart();
+  const { cart: cartItems, updateQuantity, removeFromCart } = useCart();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const [couponCode, setCouponCode] = useState('');
+  const [couponApplied, setCouponApplied] = useState(false);
+  const [discountAmount, setDiscountAmount] = useState(0);
 
   useEffect(() => {
-    // Context provides the cart items, so this ensures component state is in sync.
-  }, [cartItems]);
-
-  // Clear any leftover default values from localStorage
-  useEffect(() => {
+    // Clear mock items from localStorage if any
     const storedCart = localStorage.getItem('cart');
     if (storedCart) {
       try {
         const parsedCart = JSON.parse(storedCart);
-        // Check if cart contains mock/default data and clear it
         const hasMockData = parsedCart.some(item => 
           item.name === "iPhone 15 Pro Max" || 
-          item.name === "AirPods Pro 2" ||
-          item.price === 1199 ||
-          item.price === 249
+          item.name === "AirPods Pro 2"
         );
         if (hasMockData) {
           localStorage.removeItem('cart');
-          // The context will handle clearing the cart
         }
       } catch (error) {
-        console.error('Error parsing cart from localStorage:', error);
         localStorage.removeItem('cart');
       }
     }
   }, []);
 
-  const handleUpdateQuantity = (id, newQuantity) => {
+  const handleUpdateQuantity = (id: string, newQuantity: number) => {
     if (newQuantity > 0) {
       updateQuantity(id, newQuantity);
     } else {
@@ -45,8 +43,15 @@ const Cart = () => {
     }
   };
 
-  const handleRemoveItem = (id) => {
-    removeFromCart(id);
+  const handleApplyCoupon = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (['VALOREX10', 'NITTO10'].includes(couponCode.toUpperCase())) {
+      setCouponApplied(true);
+      setDiscountAmount(Math.round(subtotal * 0.1));
+      toast({ title: 'Coupon Applied', description: '10% discount has been applied to your bag!' });
+    } else {
+      toast({ title: 'Invalid Coupon', description: 'This coupon code does not exist.', variant: 'destructive' });
+    }
   };
 
   const subtotal = cartItems.reduce((sum, item) => {
@@ -54,59 +59,56 @@ const Cart = () => {
     return sum + (price * item.quantity);
   }, 0);
   
-  const deliveryFee = 60; // Example flat fee, can be dynamic
-  const total = subtotal + deliveryFee;
+  const deliveryFee = subtotal > 0 ? 60 : 0;
+  const total = subtotal + deliveryFee - discountAmount;
 
   return (
-    <div className="min-h-screen relative overflow-hidden bg-green-50">
-      {/* Animated Background */}
-      <div className="fixed inset-0 bg-gradient-to-br from-green-50 via-yellow-50 to-white animate-pulse-slow"></div>
-      
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
-        <div className="flex items-center mb-12 animate-fade-in">
-          <div className="w-12 h-12 bg-green-100 rounded-2xl flex items-center justify-center mr-4">
-            <ShoppingBag className="w-6 h-6 text-green-700" />
-          </div>
-          <div>
-            <h1 className="text-5xl font-bold bg-gradient-to-r from-green-700 to-red-600 bg-clip-text text-transparent">
-              Shopping Cart
-            </h1>
-            <p className="text-green-800/80 text-lg mt-2">Review your items and proceed to checkout</p>
-          </div>
-        </div>
-
-        {cartItems.length === 0 ? (
-          <div className="text-center py-20 animate-fade-in">
-            <div className="w-32 h-32 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-8">
-              <ShoppingBag className="w-16 h-16 text-green-400" />
+    <PageTransition>
+      <div className="min-h-screen bg-black px-4 pb-16 pt-24 text-white sm:px-6">
+        <div className="max-w-7xl mx-auto space-y-10">
+          {/* Header */}
+          <div className="flex items-center gap-4 border-b border-white/5 pb-6">
+            <div className="w-12 h-12 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-center text-[#D4AF37]">
+              <ShoppingBag className="w-5 h-5" />
             </div>
-            <h2 className="text-3xl font-bold text-green-800 mb-4">Your cart is empty</h2>
-            <p className="text-green-700 text-lg mb-8 max-w-md mx-auto">আপনার শপিং কার্টে কিছু পণ্য যুক্ত করে কেনাকাটা শুরু করুন!</p>
-            <Link to="/shop">
-              <Button className="bg-gradient-to-r from-green-600 to-yellow-500 hover:from-green-700 hover:to-yellow-600 text-white px-8 py-4 text-lg rounded-xl font-semibold transition-all duration-300 animate-glow">
-                <Sparkles className="w-5 h-5 mr-2" />
-                Continue Shopping
-              </Button>
-            </Link>
+            <div>
+              <span className="text-[#e11d48] text-[10px] font-black uppercase tracking-[0.3em]">Your Selection</span>
+              <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter mt-0.5">Shopping Bag</h1>
+            </div>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 animate-fade-in">
-            {/* Cart Items */}
-            <div className="lg:col-span-2 space-y-6">
-              {cartItems.map((item, index) => {
-                const price = getPrice(item);
-                const hasDiscount = hasValidDiscount(item);
-                const originalPrice = Number(item.price);
 
-                return (
-                  <Card 
-                    key={item.id} 
-                    className="bg-white/90 backdrop-blur-xl border border-green-200/50 hover:shadow-2xl transition-all duration-500 transform hover:scale-105 animate-slide-up"
-                    style={{ animationDelay: `${index * 0.1}s` }}
-                  >
-                    <CardContent className="p-6">
-                      <div className="flex items-center space-x-6">
-                        <div className="relative w-24 h-24 bg-green-50 rounded-2xl flex-shrink-0">
+          {cartItems.length === 0 ? (
+            <div className="text-center py-24 space-y-6">
+              <div className="w-20 h-20 bg-white/5 border border-white/10 rounded-full flex items-center justify-center mx-auto text-white/30">
+                <ShoppingBag className="w-8 h-8" />
+              </div>
+              <h2 className="text-xl font-black uppercase text-white tracking-wide">Your bag is empty</h2>
+              <p className="text-white/40 text-xs font-semibold uppercase tracking-widest max-w-xs mx-auto">
+                Add premium products to your shopping bag to get started.
+              </p>
+              <Link to="/shop" className="inline-block pt-2">
+                <Button className="bg-[#e11d48] hover:bg-[#be123c] text-white text-xs font-black uppercase tracking-widest px-8 py-5 rounded-full hover:scale-105 transition-all">
+                  Browse Collection
+                </Button>
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+              {/* Cart Items List */}
+              <div className="lg:col-span-2 space-y-4">
+                {cartItems.map((item) => {
+                  const price = getPrice(item);
+                  const hasDiscount = hasValidDiscount(item);
+                  const originalPrice = Number(item.price);
+
+                  return (
+                    <Card
+                      key={item.id}
+                      className="glass-card overflow-hidden rounded-[28px] border border-white/10 bg-white/5 text-white backdrop-blur-md"
+                    >
+                      <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
+                        {/* Thumbnail */}
+                        <div className="flex h-20 w-20 flex-shrink-0 items-center justify-center rounded-2xl bg-white p-2 sm:h-24 sm:w-24">
                           <img
                             src={
                               item.mainImageUrl ||
@@ -114,105 +116,131 @@ const Cart = () => {
                               "/placeholder.jpg"
                             }
                             alt={item.name}
-                            className="w-full h-48 object-contain rounded-xl shadow bg-green-50"
+                            className="w-full h-full object-contain"
                             loading="lazy"
-                            onError={(e) => {
-                              const target = e.target as HTMLImageElement;
-                              target.src = '/placeholder.jpg';
-                              target.onerror = null; // Prevent loops
-                            }}
                           />
                         </div>
-                        <div className="flex-1">
-                          <h3 className="text-xl font-bold text-green-900 mb-2 line-clamp-2">{item.name}</h3>
-                          <div className="flex items-center gap-3">
-                            {hasDiscount ? (
-                              <>
-                                <span className="text-gray-400 line-through text-lg">৳{new Intl.NumberFormat('en-US').format(originalPrice)}</span>
-                                <span className="text-green-600 font-bold text-2xl">৳{new Intl.NumberFormat('en-US').format(price)}</span>
-                              </>
-                            ) : (
-                              <span className="text-green-700 font-bold text-2xl">৳{new Intl.NumberFormat('en-US').format(price)}</span>
+
+                        {/* Name & Pricing */}
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm font-bold text-white tracking-tight line-clamp-1">
+                            {item.name}
+                          </h3>
+                          <p className="text-[10px] text-[#e11d48] font-black uppercase tracking-widest mt-0.5">
+                            Premium selection
+                          </p>
+                          <div className="flex items-baseline gap-2 mt-2">
+                            <span className="text-sm font-black text-[#D4AF37]">
+                              ৳{price.toLocaleString()}
+                            </span>
+                            {hasDiscount && (
+                              <span className="text-[10px] text-white/40 line-through">
+                                ৳{originalPrice.toLocaleString()}
+                              </span>
                             )}
                           </div>
                         </div>
-                        <div className="flex items-center space-x-3">
-                          <Button
-                            variant="outline"
-                            size="icon"
+
+                        {/* Quantity Controls */}
+                        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                          <button
                             onClick={() => handleUpdateQuantity(item.id, item.quantity - 1)}
-                            className="border-green-300 text-green-800 hover:bg-green-100 hover:border-green-400 transition-all duration-300 rounded-full"
+                            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition-colors hover:border-[#D4AF37]"
                           >
-                            <Minus className="w-4 h-4" />
-                          </Button>
-                          <span className="text-green-900 font-bold text-lg w-10 text-center">{item.quantity}</span>
-                          <Button
-                            variant="outline"
-                            size="icon"
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="w-6 text-center text-xs font-black font-mono">{item.quantity}</span>
+                          <button
                             onClick={() => handleUpdateQuantity(item.id, item.quantity + 1)}
-                            className="border-green-300 text-green-800 hover:bg-green-100 hover:border-green-400 transition-all duration-300 rounded-full"
+                            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white transition-colors hover:border-[#D4AF37]"
                           >
-                            <Plus className="w-4 h-4" />
-                          </Button>
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleRemoveItem(item.id)}
-                          className="text-red-500 hover:text-red-600 hover:bg-red-100 transition-all duration-300 rounded-full"
+
+                        {/* Remove */}
+                        <button
+                          onClick={() => removeFromCart(item.id)}
+                          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/50 transition-all hover:bg-red-500/10 hover:text-red-500"
                         >
-                          <Trash2 className="w-5 h-5" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
 
-            {/* Order Summary */}
-            <div className="lg:col-span-1">
-              <Card className="bg-white/90 backdrop-blur-xl border border-green-200/50 sticky top-24 shadow-2xl animate-slide-up" style={{ animationDelay: '0.3s' }}>
-                <CardContent className="p-8">
-                  <div className="flex items-center mb-8">
-                    <div className="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center mr-3">
-                      <Sparkles className="w-5 h-5 text-green-700" />
-                    </div>
-                    <h2 className="text-2xl font-bold text-green-900">Order Summary</h2>
-                  </div>
-                  
-                  <div className="space-y-6">
-                    <div className="flex justify-between text-green-800">
-                      <span className="text-lg">Subtotal</span>
-                      <span className="text-lg font-semibold">৳{new Intl.NumberFormat('en-US').format(subtotal)}</span>
-                    </div>
-                    <div className="flex justify-between text-green-800">
-                      <span className="text-lg">Delivery Fee</span>
-                      <span className="text-lg font-semibold">৳{new Intl.NumberFormat('en-US').format(deliveryFee)}</span>
-                    </div>
-                    <div className="border-t border-green-200 pt-6">
-                      <div className="flex justify-between text-green-900 font-bold text-2xl">
-                        <span>Total</span>
-                        <span>৳{new Intl.NumberFormat('en-US').format(total)}</span>
+              {/* Summary & Coupon */}
+              <div className="space-y-6">
+                <Card className="glass-card rounded-[28px] border border-white/10 bg-white/5 text-white backdrop-blur-md md:sticky md:top-24">
+                  <CardContent className="p-6 sm:p-8 space-y-6">
+                    <h2 className="text-lg font-black uppercase tracking-wider text-white border-b border-white/5 pb-3">
+                      Order Summary
+                    </h2>
+
+                    {/* Pricing Breakdown */}
+                    <div className="space-y-4 text-xs font-semibold uppercase tracking-wider">
+                      <div className="flex justify-between text-white/60">
+                        <span>Subtotal</span>
+                        <span className="font-bold text-white">৳{subtotal.toLocaleString()}</span>
+                      </div>
+                      
+                      {couponApplied && (
+                        <div className="flex justify-between text-[#D4AF37]">
+                          <span>Discount (10%)</span>
+                          <span>- ৳{discountAmount.toLocaleString()}</span>
+                        </div>
+                      )}
+
+                      <div className="flex justify-between text-white/60">
+                        <span>Delivery Fee</span>
+                        <span className="font-bold text-white">৳{deliveryFee.toLocaleString()}</span>
+                      </div>
+
+                      <div className="border-t border-white/5 pt-4 flex justify-between text-base font-black uppercase tracking-tight">
+                        <span>Total Bag</span>
+                        <span className="text-[#e11d48]">৳{total.toLocaleString()}</span>
                       </div>
                     </div>
-                  </div>
 
-                  <Link to="/checkout" className="block mt-8">
-                    <Button className="w-full bg-gradient-to-r from-green-600 to-red-500 hover:from-green-700 hover:to-red-600 text-white py-4 text-lg rounded-xl font-semibold transition-all duration-300 flex items-center justify-center animate-glow">
-                      Proceed to Checkout
-                      <ArrowRight className="w-5 h-5 ml-2" />
+                    {/* Coupon Entry */}
+                    <form onSubmit={handleApplyCoupon} className="flex gap-2 pt-2">
+                      <div className="relative flex-grow">
+                        <Tag className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/40" />
+                        <input
+                          type="text"
+                          placeholder="Coupon (NITTO10)"
+                          value={couponCode}
+                          onChange={(e) => setCouponCode(e.target.value)}
+                          className="pl-9 w-full h-10 bg-white/5 border border-white/10 rounded-full text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#e11d48]"
+                        />
+                      </div>
+                      <Button
+                        type="submit"
+                        className="bg-white hover:bg-white/95 text-black font-black uppercase text-[10px] tracking-widest px-4 rounded-full"
+                      >
+                        Apply
+                      </Button>
+                    </form>
+
+                    {/* Proceed Button */}
+                    <Button
+                      onClick={() => navigate('/checkout')}
+                      className="w-full bg-[#e11d48] hover:bg-[#be123c] text-white font-black uppercase text-xs tracking-widest py-6 rounded-full flex items-center justify-center gap-2 group"
+                    >
+                      Checkout bag
+                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                     </Button>
-                  </Link>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
-    </div>
+    </PageTransition>
   );
 };
 
 export default Cart;
-

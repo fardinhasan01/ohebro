@@ -1,77 +1,164 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, Phone, MapPin, Facebook, Instagram, MessageCircle, Shield } from 'lucide-react';
+import {
+  ArrowRight,
+  Facebook,
+  Instagram,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  CreditCard,
+} from 'lucide-react';
 import VisitorCounter from './VisitorCounter';
 
-const Footer = () => (
-  <footer className="mt-8 bg-white dark:bg-brand-charcoal border-t border-green-100 dark:border-green-900/30 pb-24 md:pb-8">
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
-        <div>
-          <Link to="/" className="flex items-center gap-3 mb-3">
-            <img
-              src="/logo.png"
-              alt="নিত্য বাজার"
-              className="w-10 h-10 rounded-xl"
-              loading="lazy"
-            />
-            <div>
-              <span className="font-bold text-brand-charcoal dark:text-white">নিত্য বাজার</span>
-              <p className="text-xs text-brand-green">অনলাইন শপিং</p>
+const Footer: React.FC = () => {
+  return (
+    <footer className="mt-16 border-t border-white/70 bg-slate-950 text-white">
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_0.7fr_0.9fr_0.9fr]">
+          <div className="space-y-6">
+            <Link to="/" className="inline-flex items-center gap-3">
+              <img
+                src="/logo.png"
+                alt="OheBRO"
+                className="h-12 w-12 rounded-2xl object-cover shadow-lg"
+              />
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.35em] text-white/45">
+                  Premium shopping
+                </p>
+                <h2 className="text-2xl font-black tracking-tight">OheBRO</h2>
+              </div>
+            </Link>
+
+            <p className="max-w-xl text-sm leading-7 text-white/65">
+              A modern storefront built for fast discovery, smooth checkout, and a more elevated shopping experience.
+            </p>
+
+            <div className="rounded-[28px] border border-white/10 bg-white/5 p-4 backdrop-blur-md">
+              <p className="text-[10px] font-black uppercase tracking-[0.35em] text-white/40">
+                Newsletter
+              </p>
+              <div className="mt-3 flex flex-col gap-2 rounded-[24px] border border-white/10 bg-white/5 p-1.5 sm:flex-row sm:items-center sm:rounded-full">
+                <input
+                  type="email"
+                  placeholder="Enter your email"
+                  className="h-11 min-w-0 flex-1 rounded-full bg-transparent px-4 text-sm text-white placeholder:text-white/30 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  className="inline-flex h-11 items-center justify-center rounded-full bg-emerald-500 px-4 text-sm font-semibold text-white transition-all hover:bg-emerald-400"
+                >
+                  Subscribe
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </button>
+              </div>
             </div>
-          </Link>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            আপনার নিত্যদিনের বিশ্বস্ত অনলাইন বাজার। জেনুইন পণ্য এবং দ্রুত হোম ডেলিভারি।
-          </p>
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="text-xs font-black uppercase tracking-[0.32em] text-white/40">Quick links</h3>
+            <ul className="space-y-3 text-sm text-white/70">
+              <li>
+                <Link className="transition-colors hover:text-white" to="/shop">
+                  Shop all products
+                </Link>
+              </li>
+              <li>
+                <Link className="transition-colors hover:text-white" to="/categories">
+                  Categories
+                </Link>
+              </li>
+              <li>
+                <Link className="transition-colors hover:text-white" to="/cart">
+                  Cart
+                </Link>
+              </li>
+              <li>
+                <Link className="transition-colors hover:text-white" to="/checkout">
+                  Checkout
+                </Link>
+              </li>
+              <li>
+                <Link className="transition-colors hover:text-white" to="/admin/login">
+                  Admin portal
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="text-xs font-black uppercase tracking-[0.32em] text-white/40">Categories</h3>
+            <ul className="space-y-3 text-sm text-white/70">
+              <li><Link className="hover:text-white" to="/shop?category=Retro">Retro</Link></li>
+              <li><Link className="hover:text-white" to="/shop?category=Imported%20Retro">Imported Retro</Link></li>
+              <li><Link className="hover:text-white" to="/shop?category=BD%20Premium">BD Premium</Link></li>
+              <li><Link className="hover:text-white" to="/shop?category=Imported%20Fan">Imported Fan</Link></li>
+              <li><Link className="hover:text-white" to="/shop?category=FAN%20Edition">FAN Edition</Link></li>
+              <li><Link className="hover:text-white" to="/shop?featured=true">Featured drops</Link></li>
+            </ul>
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="text-xs font-black uppercase tracking-[0.32em] text-white/40">Contact</h3>
+            <ul className="space-y-3 text-sm text-white/70">
+              <li className="flex items-center gap-3">
+                <Mail className="h-4 w-4 text-emerald-400" />
+                musfiqurrahmantushar11@gmail.com
+              </li>
+              <li className="flex items-center gap-3">
+                <Phone className="h-4 w-4 text-emerald-400" />
+                01950242384
+              </li>
+              <li className="flex items-center gap-3">
+                <MapPin className="h-4 w-4 text-emerald-400" />
+                Sector 4, Azompur, Uttara, Dhaka-1230
+              </li>
+            </ul>
+
+            <div className="flex items-center gap-3">
+              <a
+                href="#"
+                aria-label="Facebook"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/75 transition-all hover:bg-white hover:text-slate-950"
+              >
+                <Facebook className="h-4.5 w-4.5" />
+              </a>
+              <a
+                href="#"
+                aria-label="Instagram"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/75 transition-all hover:bg-white hover:text-slate-950"
+              >
+                <Instagram className="h-4.5 w-4.5" />
+              </a>
+              <a
+                href="https://wa.me/8801706003435"
+                aria-label="WhatsApp"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/75 transition-all hover:bg-white hover:text-slate-950"
+              >
+                <MessageCircle className="h-4.5 w-4.5" />
+              </a>
+            </div>
+          </div>
         </div>
-        <div>
-          <h3 className="font-semibold text-brand-charcoal dark:text-white mb-3">দ্রুত লিংক</h3>
-          <ul className="space-y-2 text-sm">
-            <li><Link to="/shop" className="text-muted-foreground hover:text-brand-green transition-colors">শপ</Link></li>
-            <li><Link to="/categories" className="text-muted-foreground hover:text-brand-green transition-colors">ক্যাটাগরি</Link></li>
-            <li><Link to="/cart" className="text-muted-foreground hover:text-brand-green transition-colors">কার্ট</Link></li>
-            <li><Link to="/account" className="text-muted-foreground hover:text-brand-green transition-colors">অ্যাকাউন্ট</Link></li>
-            <li>
-              <Link to="/admin/login" className="text-muted-foreground hover:text-brand-green transition-colors inline-flex items-center gap-1">
-                <Shield className="w-3.5 h-3.5" />
-                অ্যাডমিন লগইন
-              </Link>
-            </li>
-          </ul>
-        </div>
-        <div>
-          <h3 className="font-semibold text-brand-charcoal dark:text-white mb-3">যোগাযোগ</h3>
-          <ul className="space-y-2 text-sm text-muted-foreground">
-            <li className="flex items-center gap-2"><Mail className="w-4 h-4 text-brand-green shrink-0" />hmhasibulhasan1@gmail.com</li>
-            <li className="flex items-center gap-2"><Phone className="w-4 h-4 text-brand-green shrink-0" />01346-405590</li>
-            <li className="flex items-center gap-2"><MapPin className="w-4 h-4 text-brand-green shrink-0" />Dhanmondi, Dhaka</li>
-          </ul>
-        </div>
-        <div>
-          <h3 className="font-semibold text-brand-charcoal dark:text-white mb-3">নীতিমালা ও সামাজিক</h3>
-          <ul className="space-y-2 text-sm mb-4">
-            <li><span className="text-muted-foreground cursor-default">সেবার শর্তাবলি</span></li>
-            <li><span className="text-muted-foreground cursor-default">গোপনীয়তা নীতি</span></li>
-          </ul>
-          <div className="flex gap-3">
-            <a href="#" className="w-9 h-9 rounded-full bg-brand-gray dark:bg-white/10 flex items-center justify-center text-brand-green hover:bg-green-100 transition-colors" aria-label="Facebook">
-              <Facebook className="w-4 h-4" />
-            </a>
-            <a href="#" className="w-9 h-9 rounded-full bg-brand-gray dark:bg-white/10 flex items-center justify-center text-brand-green hover:bg-green-100 transition-colors" aria-label="Instagram">
-              <Instagram className="w-4 h-4" />
-            </a>
-            <a href="https://wa.me/8801706003435" className="w-9 h-9 rounded-full bg-brand-gray dark:bg-white/10 flex items-center justify-center text-brand-green hover:bg-green-100 transition-colors" aria-label="WhatsApp">
-              <MessageCircle className="w-4 h-4" />
-            </a>
+
+        <div className="mt-12 grid gap-4 border-t border-white/10 pt-6 md:grid-cols-[auto_1fr_auto] md:items-center">
+          <VisitorCounter />
+          <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] font-black uppercase tracking-[0.24em] text-white/40">
+            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-2">Visa</span>
+            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-2">Mastercard</span>
+            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-2">bKash</span>
+            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-2">Nagad</span>
+            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-2">SSLCommerz</span>
+          </div>
+          <div className="text-center text-xs text-white/40 md:text-right">
+            © {new Date().getFullYear()} OheBRO. All rights reserved.
           </div>
         </div>
       </div>
-      <VisitorCounter />
-      <div className="pt-2 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} নিত্য বাজার. সর্বস্বত্ব সংরক্ষিত।
-      </div>
-    </div>
-  </footer>
-);
+    </footer>
+  );
+};
 
 export default Footer;

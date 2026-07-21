@@ -80,12 +80,12 @@ const AdminLogin = () => {
           <div className="flex items-center justify-center mb-4">
             <img 
               src="/logo.png" 
-              alt="নিত্য বাজার Logo" 
-              className="w-16 h-16 mr-3 rounded-lg shadow-2xl transform hover:scale-110 transition-transform duration-300"
+              alt="OheBRO Logo" 
+              className="w-16 h-16 mr-3 rounded-lg object-cover shadow-2xl transform hover:scale-110 transition-transform duration-300"
             />
           </div>
-          <Link to="/" className="text-3xl font-bold bg-gradient-to-r from-green-600 to-emerald-500 bg-clip-text text-transparent">
-            নিত্য বাজার
+          <Link to="/" className="text-3xl font-bold bg-gradient-to-r from-premium-600 to-premium-400 bg-clip-text text-transparent">
+            OheBRO
           </Link>
           <p className="text-gray-600 mt-2">Admin Portal</p>
         </div>
@@ -96,7 +96,7 @@ const AdminLogin = () => {
             <div className="bg-gradient-to-r from-blue-200 to-cyan-200 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
               <Lock className="w-8 h-8 text-blue-600" />
             </div>
-            <CardTitle className="text-2xl font-bold text-blue-700">Admin Login</CardTitle>
+            <CardTitle className="text-2xl font-bold text-premium-700">Admin Login</CardTitle>
             <p className="text-gray-600">Sign in with your Firebase credentials</p>
           </CardHeader>
           <CardContent>

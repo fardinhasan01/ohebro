@@ -1,15 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { ArrowUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useThrottledScroll } from '@/hooks/useThrottledScroll';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const BackToTop = () => {
-  const [visible, setVisible] = useState(false);
+  const isMobile = useIsMobile();
+  const visible = useThrottledScroll(400, !isMobile);
 
-  useEffect(() => {
-    const onScroll = () => setVisible(window.scrollY > 400);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  if (isMobile) return null;
 
   return (
     <AnimatePresence>

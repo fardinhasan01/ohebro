@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { MapPin, User, Mail, Phone, Truck, AlertCircle, CheckCircle2, CreditCard, Wallet, Shield, Plus, Minus } from 'lucide-react';
+import { MapPin, User, Mail, Phone, Truck, AlertCircle, CreditCard, Shield, Plus, Minus } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { get, push, ref, set } from 'firebase/database';
 import { database } from '@/lib/firebase';
@@ -19,6 +19,7 @@ import {
   imageUrlFromFirestoreProduct,
   PLACEHOLDER_IMAGE,
 } from '@/lib/utils';
+import PageTransition from '@/components/PageTransition';
 
 const Checkout = () => {
   const navigate = useNavigate();
@@ -39,13 +40,7 @@ const Checkout = () => {
     bkashNumber: ''
   });
   const { cart, clearCart } = useCart();
-  const [cartItems, setCartItems] = useState([]);
-  const [deliveryLocation, setDeliveryLocation] = useState('dhaka');
-
-  const toBn = (num: number) => {
-    const map: Record<string, string> = { '0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯' };
-    return String(num).replace(/[0-9]/g, d => map[d]);
-  };
+  const [cartItems, setCartItems] = useState<any[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,19 +59,15 @@ const Checkout = () => {
 
       if (location.state?.buyNowItem) {
         toast({
-          title: 'Order Initiated!',
-          description: 'Please confirm your details to complete the order.',
-          variant: 'default',
+          title: 'Order Initiated',
+          description: 'Complete your details to place the order.',
         });
       }
 
       const hydrated = await Promise.all(
         sourceItems.map(async (item) => {
           const normalized = normalizeCartItem(item);
-
-          if (!item?.id) {
-            return normalized;
-          }
+          if (!item?.id) return normalized;
 
           try {
             const snap = await get(ref(database, `products/${String(item.id)}`));
@@ -94,7 +85,6 @@ const Checkout = () => {
           } catch (err) {
             console.error('Failed to load product image:', item.id, err);
           }
-
           return normalized;
         })
       );
@@ -110,7 +100,7 @@ const Checkout = () => {
     };
   }, [cart, location.state, toast]);
 
-  const getDeliveryCharge = (area) => {
+  const getDeliveryCharge = (area: string) => {
     const lowerArea = (area || '').toLowerCase().trim();
     if (lowerArea.includes('dhaka') || lowerArea.includes('ঢাকা')) {
       return 60;
@@ -119,17 +109,6 @@ const Checkout = () => {
   };
   
   const deliveryCharge = getDeliveryCharge(formData.deliveryArea);
-
-  useEffect(() => {
-    // Auto-detect delivery location and update state if needed
-    const area = formData.deliveryArea.toLowerCase();
-    const insideDhakaAreas = ['dhaka', 'dhanmondi', 'gulshan', 'banani', 'uttara'];
-    const isInside = insideDhakaAreas.some(keyword => area.includes(keyword));
-    const newLocation = isInside ? 'dhaka' : 'outside';
-    if (newLocation !== deliveryLocation) {
-      setDeliveryLocation(newLocation);
-    }
-  }, [formData.deliveryArea, deliveryLocation]);
 
   const totalProductCost = cartItems.reduce((sum, item) => {
     const price = getPrice(item);
@@ -147,11 +126,11 @@ const Checkout = () => {
     setFormData(prev => ({ ...prev, paymentMethod: value }));
   };
 
-  const increaseQty = (id) => {
+  const increaseQty = (id: string) => {
     setCartItems((prev) => prev.map(item => item.id === id ? { ...item, quantity: item.quantity + 1 } : item));
   };
 
-  const decreaseQty = (id) => {
+  const decreaseQty = (id: string) => {
     setCartItems((prev) => prev.map(item => item.id === id && item.quantity > 1 ? { ...item, quantity: item.quantity - 1 } : item));
   };
 
@@ -160,32 +139,27 @@ const Checkout = () => {
     
     if (!agreedToTerms) {
       toast({
-        title: "Terms & Conditions",
-        description: "Please agree to the terms and conditions to proceed.",
+        title: "Agreement Required",
+        description: "Please agree to the matchday shipping conditions to place your order.",
         variant: "destructive"
       });
       setShowTermsWarning(true);
-      // Scroll to top and focus the terms checkbox for mobile and desktop
-      try {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } catch {}
-      setTimeout(() => termsRef.current?.focus({ preventScroll: false }), 300);
       return;
     }
 
-    // Front-end validation for required fields
     const requiredFields: Array<{ key: keyof typeof formData; label: string }> = [
-      { key: 'firstName', label: 'নামের প্রথম অংশ' },
-      { key: 'lastName', label: 'নামের শেষ অংশ' },
-      { key: 'phone', label: 'ফোন' },
-      { key: 'address', label: 'ঠিকানা' },
-      { key: 'deliveryArea', label: 'ডেলিভারি এরিয়া' },
+      { key: 'firstName', label: 'First Name' },
+      { key: 'lastName', label: 'Last Name' },
+      { key: 'phone', label: 'Phone Number' },
+      { key: 'address', label: 'Delivery Address' },
+      { key: 'deliveryArea', label: 'City / Delivery Area' },
     ];
+    
     const missing = requiredFields.find(f => !String(formData[f.key] || '').trim());
     if (missing) {
       toast({
-        title: 'তথ্য প্রয়োজন',
-        description: `${missing.label} পূরণ করুন`,
+        title: 'Missing Details',
+        description: `Please enter your ${missing.label}`,
         variant: 'destructive'
       });
       const el = document.getElementById(missing.key as string) as HTMLInputElement | null;
@@ -196,7 +170,6 @@ const Checkout = () => {
     setIsSubmitting(true);
 
     try {
-      // Prepare order data
       const orderProducts = cartItems.map(item => {
         const price = getPrice(item);
         return {
@@ -207,9 +180,10 @@ const Checkout = () => {
           mainImageUrl: getProductImage(item),
         };
       });
+
       const orderData = {
         products: orderProducts,
-        totalPrice: orderProducts.reduce((sum, item) => sum + item.price * item.quantity, 0) + deliveryCharge,
+        totalPrice: total,
         deliveryCharge,
         customer: {
           firstName: formData.firstName || '',
@@ -219,13 +193,7 @@ const Checkout = () => {
           address: formData.address || '',
           deliveryArea: formData.deliveryArea || ''
         },
-        items: cartItems.map((item: any) => ({
-          id: String(item.id || ''),
-          name: String(item.name || ''),
-          price: Number(getPrice(item) || 0),
-          quantity: Number(item.quantity || 1),
-          mainImageUrl: getProductImage(item),
-        })) ?? [],
+        items: orderProducts,
         paymentMethod: formData.paymentMethod || 'cod',
         bkashNumber: formData.paymentMethod === 'bkash' ? (formData.bkashNumber || '') : null,
         pricing: {
@@ -235,7 +203,7 @@ const Checkout = () => {
         },
         status: 'pending',
         orderDate: new Date().toISOString(),
-        orderNumber: 'AB' + Math.random().toString(36).substr(2, 9).toUpperCase()
+        orderNumber: 'NITTO' + Math.random().toString(36).substr(2, 7).toUpperCase()
       };
 
       const orderRef = push(ref(database, 'orders'));
@@ -244,381 +212,290 @@ const Checkout = () => {
         ...orderData,
         id: orderId,
       };
-      console.log('RTDB path:', `orders/${orderId}`);
-      console.log('RTDB Payload:', JSON.stringify(payload, null, 2));
+      
       await set(orderRef, payload);
 
       toast({
-        title: "Order Placed Successfully!",
-        description: "Your order has been submitted and will be processed soon.",
+        title: "Order Submitted!",
+        description: "Your matchday apparel is confirmed. Thank you!",
       });
 
-      // Clear cart from localStorage
       localStorage.removeItem('cart');
       clearCart();
       
-      // Redirect to success page
-      navigate('/order-success', { 
-        state: { orderData } 
-      });
-    } catch (error) {
+      navigate('/order-success', { state: { orderData } });
+    } catch (error: any) {
       console.error('Error submitting order:', error);
       toast({
         title: "Order Failed",
-        description: error?.message || "There was an error submitting your order. Please try again.",
+        description: error?.message || "Something went wrong. Please try again.",
         variant: "destructive"
       });
       setIsSubmitting(false);
     }
   };
 
-  if (cartItems.length === 0) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-yellow-50 to-white">
-        <div className="bg-white p-8 rounded-2xl shadow-xl border border-green-200 text-center max-w-md mx-4">
-          <AlertCircle className="w-16 h-16 text-green-600 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-green-900 mb-2">Cart is empty</h2>
-          <p className="text-green-700 mb-6">Please add a product to your cart before checking out.</p>
-          <Link to="/shop">
-            <Button className="bg-green-700 hover:bg-green-800 text-white">
-              Continue Shopping
-            </Button>
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-green-50 to-white relative overflow-hidden">
-      {/* Animated Background */}
-      <div className="fixed inset-0 bg-gradient-to-br from-green-50 via-green-50 to-white animate-pulse-slow"></div>
-      
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative z-10 pb-24 lg:pb-8 checkout-container">
-        <div className="text-center mb-12">
-          <h1 className="text-5xl md:text-6xl font-bold bg-gradient-to-r from-green-700 via-green-600 to-green-700 bg-clip-text text-transparent mb-6">
-            চেকআউট
-          </h1>
-          <p className="text-green-800/80 text-xl font-medium max-w-2xl mx-auto">
-            নিচের তথ্য পূরণ করে আপনার অর্ডারটি সম্পন্ন করুন।
-          </p>
-        </div>
-        
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-8 checkout-form">
-          {/* Main Checkout Form */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Shipping Information */}
-            <Card className="bg-white/90 backdrop-blur-xl border border-green-200/60">
-              <CardHeader>
-                <CardTitle className="text-green-900 flex items-center gap-2">
-                  <User className="w-5 h-5" />
-                  আপনার তথ্য
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="firstName" className="text-green-800">নামের প্রথম অংশ</Label>
-                    <Input
-                      id="firstName"
-                      name="firstName"
-                      value={formData.firstName}
-                      onChange={handleInputChange}
-                      required
-                      className="border-green-200 focus:border-green-400"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="lastName" className="text-green-800">নামের শেষ অংশ</Label>
-                    <Input
-                      id="lastName"
-                      name="lastName"
-                      value={formData.lastName}
-                      onChange={handleInputChange}
-                      required
-                      className="border-green-200 focus:border-green-400"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="email" className="text-green-800">ইমেল</Label>
-                    <Input
-                      id="email"
-                      name="email"
-                      type="email"
-                      value={formData.email}
-                      onChange={handleInputChange}
-                      required
-                      className="border-green-200 focus:border-green-400"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="phone" className="text-green-800">ফোন</Label>
-                    <Input
-                      id="phone"
-                      name="phone"
-                      value={formData.phone}
-                      onChange={handleInputChange}
-                      required
-                      className="border-green-200 focus:border-green-400"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor="address" className="text-green-800">ঠিকানা</Label>
-                  <Input
-                    id="address"
-                    name="address"
-                    value={formData.address}
-                    onChange={handleInputChange}
-                    required
-                    className="border-green-200 focus:border-green-400"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="deliveryArea" className="text-green-800">ডেলিভারি এরিয়া</Label>
-                  <Input
-                    id="deliveryArea"
-                    name="deliveryArea"
-                    value={formData.deliveryArea}
-                    onChange={handleInputChange}
-                    required
-                    placeholder="উদাহরণ: ঢাকা, গুলশান"
-                    className="border-green-200 focus:border-green-400"
-                  />
-                </div>
-              </CardContent>
-            </Card>
+    <PageTransition>
+      <div className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(225,29,72,0.08),_transparent_25%),linear-gradient(180deg,#f8fafc_0%,#ffffff_100%)] px-4 pb-16 pt-24 text-slate-950 sm:px-6">
+        <div className="max-w-7xl mx-auto space-y-10">
+          
+          {/* Header */}
+          <div className="text-center space-y-3">
+            <span className="text-[#e11d48] text-[10px] font-black uppercase tracking-[0.3em]">SECURE CHECKOUT</span>
+            <h1 className="text-3xl font-black uppercase tracking-tighter text-slate-950 sm:text-5xl">Place Your Order</h1>
+            <p className="text-slate-500 text-xs sm:text-sm font-semibold max-w-lg mx-auto uppercase tracking-widest leading-relaxed">
+              Fill in your delivery details and choose your payment method.
+            </p>
+          </div>
 
-            {/* Payment Method */}
-            <Card className="bg-white/90 backdrop-blur-xl border border-green-200/60">
-              <CardHeader>
-                <CardTitle className="text-green-900 flex items-center gap-2">
-                  <CreditCard className="w-5 h-5" />
-                  পেমেন্ট পদ্ধতি
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <RadioGroup value={formData.paymentMethod} onValueChange={handlePaymentMethodChange}>
-                  <div className="flex items-center space-x-2 mb-4">
-                    <RadioGroupItem value="cod" id="cod" />
-                    <Label htmlFor="cod" className="text-green-800">ক্যাশ অন ডেলিভারি</Label>
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
+            {/* Information Inputs */}
+            <div className="lg:col-span-2 space-y-6">
+              
+              {/* Shipping Form */}
+              <Card className="rounded-[28px] border border-slate-200 bg-white text-slate-950 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+                <CardContent className="space-y-5 p-5 sm:p-8">
+                  <h3 className="text-sm font-black uppercase tracking-wider text-slate-950 flex items-center gap-2 mb-3">
+                    <User className="w-4.5 h-4.5" /> Customer Details
+                  </h3>
+                  
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="firstName" className="text-[10px] uppercase font-bold text-slate-500">First Name</Label>
+                      <Input
+                        id="firstName"
+                        name="firstName"
+                        value={formData.firstName}
+                        onChange={handleInputChange}
+                        required
+                        className="h-11 bg-slate-50 border-slate-200 text-xs rounded-xl text-slate-950 placeholder:text-slate-400 focus-visible:ring-[#e11d48]"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="lastName" className="text-[10px] uppercase font-bold text-slate-500">Last Name</Label>
+                      <Input
+                        id="lastName"
+                        name="lastName"
+                        value={formData.lastName}
+                        onChange={handleInputChange}
+                        required
+                        className="h-11 bg-slate-50 border-slate-200 text-xs rounded-xl text-slate-950 placeholder:text-slate-400 focus-visible:ring-[#e11d48]"
+                      />
+                    </div>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="bkash" id="bkash" />
-                    <Label htmlFor="bkash" className="text-green-800">বিকাশ</Label>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="email" className="text-[10px] uppercase font-bold text-slate-500">Email Address</Label>
+                      <Input
+                        id="email"
+                        name="email"
+                        type="email"
+                        value={formData.email}
+                        onChange={handleInputChange}
+                        required
+                        className="h-11 bg-slate-50 border-slate-200 text-xs rounded-xl text-slate-950 placeholder:text-slate-400 focus-visible:ring-[#e11d48]"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="phone" className="text-[10px] uppercase font-bold text-slate-500">Phone Number</Label>
+                      <Input
+                        id="phone"
+                        name="phone"
+                        value={formData.phone}
+                        onChange={handleInputChange}
+                        required
+                        className="h-11 bg-slate-50 border-slate-200 text-xs rounded-xl text-slate-950 placeholder:text-slate-400 focus-visible:ring-[#e11d48]"
+                      />
+                    </div>
                   </div>
-                </RadioGroup>
-                
-                {formData.paymentMethod === 'bkash' && (
-                  <div className="mt-4">
-                    <Label htmlFor="bkashNumber" className="text-green-800">বিকাশ নম্বর</Label>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="address" className="text-[10px] uppercase font-bold text-slate-500">Shipping Address</Label>
                     <Input
-                      id="bkashNumber"
-                      name="bkashNumber"
-                      value={formData.bkashNumber}
+                      id="address"
+                      name="address"
+                      value={formData.address}
                       onChange={handleInputChange}
-                      placeholder="০১XXXXXXXXX"
-                      className="border-green-200 focus:border-green-400"
+                      required
+                      className="h-11 bg-slate-50 border-slate-200 text-xs rounded-xl text-slate-950 placeholder:text-slate-400 focus-visible:ring-[#e11d48]"
                     />
                   </div>
-                )}
-              </CardContent>
-            </Card>
 
-            {/* Terms and Conditions */}
-            <Card className="bg-white/90 backdrop-blur-xl border border-green-200/60">
-              <CardContent className="pt-4">
-                <div className="flex items-start space-x-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="deliveryArea" className="text-[10px] uppercase font-bold text-slate-500">City / Delivery Area</Label>
+                    <Input
+                      id="deliveryArea"
+                      name="deliveryArea"
+                      value={formData.deliveryArea}
+                      onChange={handleInputChange}
+                      required
+                      placeholder="e.g. Dhaka (inside) or Chittagong (outside)"
+                      className="h-11 bg-slate-50 border-slate-200 text-xs rounded-xl text-slate-950 placeholder:text-slate-400 focus-visible:ring-[#e11d48]"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Payment Select */}
+              <Card className="rounded-[28px] border border-slate-200 bg-white text-slate-950 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+                <CardContent className="space-y-4 p-5 sm:p-8">
+                  <h3 className="text-sm font-black uppercase tracking-wider text-slate-950 flex items-center gap-2 mb-3">
+                    <CreditCard className="w-4.5 h-4.5" /> Payment Method
+                  </h3>
+                  
+                  <RadioGroup value={formData.paymentMethod} onValueChange={handlePaymentMethodChange} className="space-y-3">
+                    <div className="flex items-center space-x-3 bg-slate-50 p-4 rounded-xl border border-slate-200 hover:border-[#e11d48]/50 transition-colors">
+                      <RadioGroupItem value="cod" id="cod" className="border-slate-400 text-[#e11d48]" />
+                      <Label htmlFor="cod" className="text-xs uppercase font-bold tracking-wider cursor-pointer text-slate-700">Cash on Delivery (COD)</Label>
+                    </div>
+                    <div className="flex items-center space-x-3 bg-slate-50 p-4 rounded-xl border border-slate-200 hover:border-[#e11d48]/50 transition-colors">
+                      <RadioGroupItem value="bkash" id="bkash" className="border-slate-400 text-[#e11d48]" />
+                      <Label htmlFor="bkash" className="text-xs uppercase font-bold tracking-wider cursor-pointer text-slate-700">bKash (Mobile Wallet)</Label>
+                    </div>
+                  </RadioGroup>
+                  
+                  {formData.paymentMethod === 'bkash' && (
+                    <div className="space-y-1.5 pt-2">
+                      <Label htmlFor="bkashNumber" className="text-[10px] uppercase font-bold text-slate-500">bKash Wallet Number</Label>
+                      <Input
+                        id="bkashNumber"
+                        name="bkashNumber"
+                        value={formData.bkashNumber}
+                        onChange={handleInputChange}
+                        placeholder="01XXXXXXXXX"
+                        className="h-11 bg-slate-50 border-slate-200 text-xs rounded-xl text-slate-950 placeholder:text-slate-400 focus-visible:ring-[#e11d48]"
+                      />
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Conditions */}
+              <Card className="rounded-[28px] border border-slate-200 bg-white text-slate-950 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
+                <CardContent className="flex items-start gap-3 p-5">
                   <input
                     type="checkbox"
                     id="terms"
                     checked={agreedToTerms}
                     onChange={(e) => setAgreedToTerms(e.target.checked)}
                     ref={termsRef}
-                    className="mt-0.5"
+                    className="mt-0.5 w-4 h-4 rounded border-slate-300 accent-[#e11d48] cursor-pointer"
                   />
-                  <Label htmlFor="terms" className="text-green-800 text-sm">
-                    আমি নিশ্চিত হয়ে এবং শর্তাবলী মান্য করে অর্ডার করছি । 
-                  </Label>
-                </div>
-                {showTermsWarning && (
-                  <p className="text-red-500 text-sm mt-2">আগাতে হলে শর্তাবলীতে সম্মতি দিন।</p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-          
-          {/* Order Summary - show first on mobile */}
-          <div className="lg:col-span-1 order-first lg:order-last">
-            <Card className="bg-white/90 backdrop-blur-xl border border-green-200/60 lg:sticky lg:top-24">
-              <CardHeader>
-                <CardTitle className="text-green-900 flex items-center gap-2">
-                  <Truck className="w-5 h-5" />
-                  আপনার অর্ডার
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Order Items */}
-                <div className="space-y-3 max-h-64 overflow-y-auto">
-                  {cartItems.map((item) => {
-                    const price = getPrice(item);
-                    const hasDiscount = hasValidDiscount(item);
-                    const originalPrice = Number(item.price);
-                    
-                    return (
-                      <div key={item.id} className="flex items-center space-x-3 p-3 bg-green-50 rounded-lg">
-                        <div className="w-14 h-14 bg-white rounded-lg flex-shrink-0 overflow-hidden flex items-center justify-center">
-                          <img
-                            src={getDisplayImageUrl(item.mainImageUrl || getProductImage(item))}
-                            alt={item.name || 'Product'}
-                            className="w-full h-full object-contain p-0.5"
-                            loading="lazy"
-                            decoding="async"
-                            referrerPolicy="no-referrer"
-                            onError={(e) => {
-                              const target = e.target as HTMLImageElement;
-                              if (!target.src.endsWith(PLACEHOLDER_IMAGE)) {
-                                target.src = PLACEHOLDER_IMAGE;
-                              }
-                              target.onerror = null;
-                            }}
-                          />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h4 className="text-sm font-medium text-green-900 truncate">{item.name}</h4>
-                          <div className="flex items-center gap-1 text-amber-500">
-                            {Array.from({ length: 5 }).map((_, i) => (
-                              <svg key={i} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5">
-                                <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
-                              </svg>
-                            ))}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {hasDiscount ? (
-                              <>
-                                <span className="text-xs text-gray-400 line-through">৳{new Intl.NumberFormat('en-US').format(originalPrice)}</span>
-                                <span className="text-sm font-bold text-green-700">৳{new Intl.NumberFormat('en-US').format(price)}</span>
-                              </>
-                            ) : (
-                              <span className="text-sm font-bold text-green-700">৳{new Intl.NumberFormat('en-US').format(price)}</span>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => decreaseQty(item.id)}
-                            className="w-6 h-6 p-0 border-green-300 text-green-800"
-                          >
-                            <Minus className="w-3 h-3" />
-                          </Button>
-                          <span className="text-sm font-medium text-green-900 w-8 text-center">{item.quantity}</span>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => increaseQty(item.id)}
-                            className="w-6 h-6 p-0 border-green-300 text-green-800"
-                          >
-                            <Plus className="w-3 h-3" />
-                          </Button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="terms" className="text-xs font-bold text-slate-700 cursor-pointer">
+                      I agree to the Matchday Terms and Shipping Conditions.
+                    </Label>
+                    <p className="text-[10px] text-slate-500">
+                      Standard delivery is processed via priority courier logs.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
 
-                {/* Order Summary */}
-                <div className="border-t border-green-200 pt-4 space-y-2">
-                  <div className="flex justify-between text-green-800">
-                    <span>মোট</span>
-                    <span>৳{new Intl.NumberFormat('en-US').format(totalProductCost)}</span>
+            {/* Side Column Order Review */}
+            <div className="lg:col-span-1">
+              <Card className="rounded-[28px] border border-slate-200 bg-white text-slate-950 shadow-[0_20px_60px_rgba(15,23,42,0.08)] md:sticky md:top-24">
+                <CardContent className="space-y-6 p-5 sm:p-8">
+                  <h3 className="text-sm font-black uppercase tracking-wider text-slate-950 border-b border-slate-200 pb-3">
+                    Your Order
+                  </h3>
+
+                  {/* List of items */}
+                  <div className="max-h-60 space-y-4 overflow-y-auto pr-1">
+                    {cartItems.map((item) => {
+                      const price = getPrice(item);
+                      const originalPrice = Number(item.price);
+                      const hasDiscount = hasValidDiscount(item);
+
+                      return (
+                        <div key={item.id} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                          <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5">
+                            <img
+                              src={getDisplayImageUrl(item.mainImageUrl || getProductImage(item))}
+                              alt={item.name}
+                              className="w-full h-full object-contain"
+                              onError={(e) => {
+                                const target = e.target as HTMLImageElement;
+                                target.src = PLACEHOLDER_IMAGE;
+                              }}
+                            />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h4 className="text-xs font-bold text-slate-950 truncate">{item.name}</h4>
+                            <div className="flex items-baseline gap-1.5 mt-0.5">
+                              <span className="text-xs font-black text-[#e11d48]">৳{price.toLocaleString()}</span>
+                              {hasDiscount && (
+                                <span className="text-[9px] text-slate-400 line-through">৳{originalPrice.toLocaleString()}</span>
+                              )}
+                            </div>
+                          </div>
+                          
+                          {/* Qty edit directly at checkout */}
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => decreaseQty(item.id)}
+                              className="w-5 h-5 rounded-full bg-white border border-slate-200 flex items-center justify-center hover:bg-slate-100"
+                            >
+                              <Minus className="w-2.5 h-2.5 text-slate-700" />
+                            </button>
+                            <span className="text-[11px] font-bold font-mono text-slate-700">{item.quantity}</span>
+                            <button
+                              type="button"
+                              onClick={() => increaseQty(item.id)}
+                              className="w-5 h-5 rounded-full bg-white border border-slate-200 flex items-center justify-center hover:bg-slate-100"
+                            >
+                              <Plus className="w-2.5 h-2.5 text-slate-700" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                  <div className="flex justify-between text-green-800">
-                    <span>ডেলিভারি চার্জ</span>
-                    <span>৳{new Intl.NumberFormat('en-US').format(deliveryCharge)}</span>
-                  </div>
-                  <div className="border-t border-green-200 pt-2">
-                    <div className="flex justify-between text-green-900 font-bold text-lg">
-                      <span>সর্বমোট</span>
-                      <span>৳{new Intl.NumberFormat('en-US').format(total)}</span>
+
+                  {/* Summary math */}
+                  <div className="space-y-4 text-xs font-semibold uppercase tracking-wider border-t border-slate-200 pt-4">
+                    <div className="flex justify-between text-slate-500">
+                      <span>Items Cost</span>
+                      <span className="font-bold text-slate-950">৳{totalProductCost.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-500">
+                      <span>Delivery Fee</span>
+                      <span className="font-bold text-slate-950">৳{deliveryCharge.toLocaleString()}</span>
+                    </div>
+                    
+                    <div className="border-t border-white/5 pt-4 flex justify-between text-base font-black uppercase tracking-tight">
+                      <span>Grand Total</span>
+                      <span className="text-[#e11d48]">৳{total.toLocaleString()}</span>
                     </div>
                   </div>
-                </div>
 
-                {/* Mobile Optimized Order Button */}
-                <div className="lg:hidden mt-6">
-                  <Button 
-                    type="submit" 
+                  <Button
+                    type="submit"
                     disabled={isSubmitting || !agreedToTerms}
-                    className="w-full bg-gradient-to-r from-green-700 to-green-700 hover:from-green-800 hover:to-green-800 text-white py-4 text-lg rounded-xl font-semibold transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+                    className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#e11d48] py-0 text-xs font-black uppercase tracking-widest text-white hover:bg-[#be123c]"
                   >
                     {isSubmitting ? (
-                      <div className="flex items-center">
-                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                        প্রক্রিয়াকরণ হচ্ছে...
+                      <div className="flex items-center gap-1.5">
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                        Placing Order...
                       </div>
                     ) : (
-                      <div className="flex items-center">
-                        <Shield className="w-5 h-5 mr-2" />
-                        অর্ডার করুন
-                      </div>
+                      <>
+                        <Shield className="w-4.5 h-4.5" /> Place Order
+                      </>
                     )}
                   </Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Desktop Order Button */}
-            <div className="hidden lg:block">
-              <Button 
-                type="submit" 
-                disabled={isSubmitting || !agreedToTerms}
-                className="w-full bg-green-700 hover:bg-green-800 text-white py-4 text-lg rounded-xl font-semibold transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
-              >
-                {isSubmitting ? (
-                  <div className="flex items-center">
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                    প্রক্রিয়াকরণ হচ্ছে...
-                  </div>
-                ) : (
-                  <div className="flex items-center">
-                    <Shield className="w-5 h-5 mr-2" />
-                    অর্ডার করুন
-                  </div>
-                )}
-              </Button>
+                </CardContent>
+              </Card>
             </div>
-          </div>
-        </form>
-        
-        {/* Sticky Mobile Confirm Button */}
-        <div className="lg:hidden sticky-mobile-button">
-          <Button 
-            type="submit" 
-            disabled={isSubmitting || !agreedToTerms}
-            className="w-full bg-green-700 hover:bg-green-800 text-white py-4 text-lg rounded-xl font-semibold transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
-            onClick={handleSubmit}
-          >
-            {isSubmitting ? (
-              <div className="flex items-center">
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                প্রক্রিয়াকরণ হচ্ছে...
-              </div>
-            ) : (
-              <div className="flex items-center">
-                <Shield className="w-5 h-5 mr-2" />
-                অর্ডার করুন
-              </div>
-            )}
-          </Button>
+          </form>
         </div>
       </div>
-    </div>
+    </PageTransition>
   );
 };
 

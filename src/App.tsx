@@ -18,6 +18,7 @@ import BottomNav from '@/components/BottomNav';
 import TopBanner from './components/TopBanner';
 import FloatingContactButton from './components/FloatingContactButton';
 import BackToTop from './components/BackToTop';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const AdminLogin = React.lazy(() => import('./pages/admin/Login'));
 const AdminDashboard = React.lazy(() => import('./pages/admin/Dashboard'));
@@ -32,17 +33,18 @@ const queryClient = new QueryClient();
 
 const ScrollToTopOnce: React.FC = () => {
   const location = useLocation();
+  const isMobile = useIsMobile();
   React.useEffect(() => {
     if (location.pathname.startsWith('/admin')) {
       window.scrollTo(0, 0);
       return;
     }
     try {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: isMobile ? 'auto' : 'smooth' });
     } catch {
       window.scrollTo(0, 0);
     }
-  }, [location.pathname]);
+  }, [isMobile, location.pathname]);
   return null;
 };
 
@@ -50,7 +52,7 @@ const MainLayout = () => (
   <>
     <TopBanner />
     <Header />
-    <main className="pb-20 md:pb-0 min-h-[calc(100vh-8rem)]">
+    <main className="min-h-[calc(100vh-8rem)] overflow-x-clip pb-20 md:pb-0">
       <Outlet />
     </main>
     <BottomNav />
@@ -59,51 +61,69 @@ const MainLayout = () => (
   </>
 );
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <div className="premium-bg" aria-hidden="true">
-        <div className="blob blob1" />
-        <div className="blob blob2" />
-        <div className="blob blob3" />
-      </div>
-      <BrowserRouter>
-        <ScrollToTopOnce />
-        <Routes>
-          <Route element={<MainLayout />}>
-            <Route path="/" element={<Index />} />
-            <Route path="/shop" element={<Shop />} />
-            <Route path="/categories" element={<Categories />} />
-            <Route path="/cart" element={<Cart />} />
-            <Route path="/checkout" element={<Checkout />} />
-            <Route path="/order-success" element={<OrderSuccess />} />
-            <Route path="/account" element={<Account />} />
-          </Route>
+import LoadingScreen from '@/components/LoadingScreen';
+import { useEffect } from 'react';
 
-          <Route
-            path="/admin/login"
-            element={
-              <React.Suspense fallback={<AdminRouteFallback />}>
-                <AdminLogin />
-              </React.Suspense>
-            }
-          />
-          <Route
-            path="/admin/dashboard"
-            element={
-              <React.Suspense fallback={<AdminRouteFallback />}>
-                <AdminDashboard />
-              </React.Suspense>
-            }
-          />
+const App = () => {
+  const isMobile = useIsMobile();
 
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.scrollBehavior = isMobile ? 'auto' : 'smooth';
+    return () => {
+      root.style.scrollBehavior = '';
+    };
+  }, [isMobile]);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <LoadingScreen />
+        <Toaster />
+        <Sonner />
+        <div className="premium-shell">
+          <div className="premium-bg" aria-hidden="true">
+            <div className="blob blob1" />
+            <div className="blob blob2" />
+            <div className="blob blob3" />
+          </div>
+          <BrowserRouter>
+            <ScrollToTopOnce />
+            <Routes>
+              <Route element={<MainLayout />}>
+                <Route path="/" element={<Index />} />
+                <Route path="/shop" element={<Shop />} />
+                <Route path="/categories" element={<Categories />} />
+                <Route path="/cart" element={<Cart />} />
+                <Route path="/checkout" element={<Checkout />} />
+                <Route path="/order-success" element={<OrderSuccess />} />
+                <Route path="/account" element={<Account />} />
+              </Route>
+
+              <Route
+                path="/admin/login"
+                element={
+                  <React.Suspense fallback={<AdminRouteFallback />}>
+                    <AdminLogin />
+                  </React.Suspense>
+                }
+              />
+              <Route
+                path="/admin/dashboard"
+                element={
+                  <React.Suspense fallback={<AdminRouteFallback />}>
+                    <AdminDashboard />
+                  </React.Suspense>
+                }
+              />
+
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </div>
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+};
 
 export default App;

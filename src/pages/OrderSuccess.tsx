@@ -1,9 +1,10 @@
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { CheckCircle, Package, Truck, Mail } from 'lucide-react';
+import { CheckCircle2, Package, Truck, Mail, ArrowRight } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { getPrice } from '@/lib/utils';
+import PageTransition from '@/components/PageTransition';
 
 const OrderSuccess = () => {
   const location = useLocation();
@@ -11,12 +12,12 @@ const OrderSuccess = () => {
 
   if (!orderData) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 text-white flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-white mb-4">Order not found</h1>
+      <div className="min-h-screen bg-black text-white flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <h1 className="text-2xl font-black uppercase text-[#f8fafc]">Order Receipt Not Found</h1>
           <Link to="/">
-            <Button className="bg-gradient-to-r from-blue-600 to-cyan-600">
-              Return to Home
+            <Button className="bg-[#e11d48] hover:bg-[#be123c] rounded-full uppercase tracking-widest text-xs font-black px-6">
+              Return Home
             </Button>
           </Link>
         </div>
@@ -24,158 +25,128 @@ const OrderSuccess = () => {
     );
   }
 
-  const estimatedDelivery = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString();
+  const estimatedDelivery = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toLocaleDateString();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 text-white">
-      {/* Navigation */}
-      <nav className="bg-black/30 backdrop-blur-lg border-b border-blue-500/20 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <Link to="/" className="text-2xl font-bold bg-gradient-to-r from-green-500 to-emerald-400 bg-clip-text text-transparent">
-              নিত্য বাজার
-            </Link>
+    <PageTransition>
+      <div className="min-h-screen bg-black px-4 pb-16 pt-24 text-white sm:px-6">
+        <div className="max-w-4xl mx-auto space-y-12 text-center">
+          
+          {/* Header */}
+          <div className="space-y-4">
+            <div className="bg-gradient-to-tr from-[#e11d48] to-[#fb7185] w-20 h-20 rounded-full flex items-center justify-center mx-auto shadow-lg shadow-red-950/40">
+              <CheckCircle2 className="w-10 h-10 text-white" />
+            </div>
+            <span className="text-[#f8fafc] text-[10px] font-black uppercase tracking-[0.3em]">Premium order drop</span>
+            <h1 className="text-3xl font-black uppercase tracking-tighter text-white sm:text-5xl">Order Confirmed!</h1>
+            <p className="text-white/60 text-xs sm:text-sm max-w-md mx-auto uppercase tracking-widest font-semibold">
+              Thank you for shopping with OheBRO. Your order is secured and entering our priority shipping log.
+            </p>
           </div>
-        </div>
-      </nav>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="text-center mb-12">
-          <div className="bg-gradient-to-r from-green-400 to-blue-500 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
-            <CheckCircle className="w-12 h-12 text-white" />
-          </div>
-          <h1 className="text-4xl font-bold mb-4">
-            <span className="bg-gradient-to-r from-green-500 to-emerald-400 bg-clip-text text-transparent">
-              Order Confirmed!
-            </span>
-          </h1>
-          <p className="text-xl text-gray-300 mb-2">Thank you for your purchase</p>
-          <p className="text-gray-400">Your order has been successfully placed and is being processed, আপনার অর্ডার টি কনফার্ম করা হলো, ধন্যবাদ! </p>
-        </div>
-
-        {/* Order Details */}
-        <Card className="bg-gray-800/30 backdrop-blur-lg border border-blue-500/20 mb-8">
-          <CardContent className="p-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div>
-                <h2 className="text-xl font-semibold text-white mb-4">Order Details</h2>
-                <div className="space-y-2">
+          {/* Details Card */}
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <Card className="glass-card bg-white/5 border border-white/10 rounded-[28px] text-white text-left">
+              <CardContent className="p-6 sm:p-8 space-y-4">
+                <h3 className="text-xs font-black uppercase tracking-wider text-[#f8fafc] border-b border-white/5 pb-2">
+                  Order Details
+                </h3>
+                <div className="space-y-3 text-xs font-semibold uppercase tracking-wider text-white/70">
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Order Number:</span>
-                    <span className="text-white font-semibold">{orderData.orderNumber}</span>
+                    <span>Order ID</span>
+                    <span className="text-white font-black">{orderData.orderNumber}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Order Date:</span>
+                    <span>Date</span>
                     <span className="text-white">{new Date(orderData.orderDate).toLocaleDateString()}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Total Amount:</span>
-                    <span className="text-blue-400 font-bold">৳{new Intl.NumberFormat('en-US').format(orderData.pricing.total)}</span>
+                    <span>Amount Paid</span>
+                    <span className="text-[#e11d48] font-black">৳{orderData.pricing?.total?.toLocaleString() || orderData.totalPrice?.toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Payment Method:</span>
-                    <span className="text-white">
-                      {orderData.paymentMethod === 'cod' ? 'Cash on Delivery' : `bKash: ${orderData.bkashNumber}`}
-                    </span>
+                    <span>Method</span>
+                    <span className="text-white">{orderData.paymentMethod === 'cod' ? 'COD' : `bKash: ${orderData.bkashNumber}`}</span>
                   </div>
                 </div>
-              </div>
-              <div>
-                <h2 className="text-xl font-semibold text-white mb-4">Delivery Information</h2>
-                <div className="space-y-2">
+              </CardContent>
+            </Card>
+
+            <Card className="glass-card bg-white/5 border border-white/10 rounded-[28px] text-white text-left">
+              <CardContent className="p-6 sm:p-8 space-y-4">
+                <h3 className="text-xs font-black uppercase tracking-wider text-[#f8fafc] border-b border-white/5 pb-2">
+                  Logistics & Delivery
+                </h3>
+                <div className="space-y-3 text-xs font-semibold uppercase tracking-wider text-white/70">
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Delivery Area:</span>
+                    <span>Delivery Area</span>
                     <span className="text-white">{orderData.customer.deliveryArea}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Address:</span>
-                    <span className="text-white">{orderData.customer.address}</span>
+                    <span>Address</span>
+                    <span className="text-white truncate max-w-[200px]">{orderData.customer.address}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Estimated Delivery:</span>
+                    <span>Est. Delivery</span>
                     <span className="text-white">{estimatedDelivery}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-400">Delivery Charge:</span>
-                    <span className="text-blue-400">৳{orderData.pricing.deliveryCharge}</span>
+                    <span>Shipping Fee</span>
+                    <span className="text-white">৳{orderData.deliveryCharge || orderData.pricing?.deliveryCharge}</span>
                   </div>
                 </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
+          </div>
 
-        {/* What's Next */}
-        <Card className="bg-gray-800/30 backdrop-blur-lg border border-blue-500/20 mb-8">
-          <CardContent className="p-8">
-            <h2 className="text-xl font-semibold text-white mb-6">What happens next?</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="text-center">
-                <div className="bg-gradient-to-r from-blue-600 to-cyan-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Package className="w-8 h-8 text-white" />
-                </div>
-                <h3 className="text-lg font-semibold text-white mb-2">Order Processing</h3>
-                <p className="text-gray-400 text-sm">We're preparing your items for shipment</p>
-              </div>
-              <div className="text-center">
-                <div className="bg-gradient-to-r from-blue-600 to-cyan-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Truck className="w-8 h-8 text-white" />
-                </div>
-                <h3 className="text-lg font-semibold text-white mb-2">In Transit</h3>
-                <p className="text-gray-400 text-sm">Your order is on its way to you</p>
-              </div>
-              <div className="text-center">
-                <div className="bg-gradient-to-r from-blue-600 to-cyan-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Mail className="w-8 h-8 text-white" />
-                </div>
-                <h3 className="text-lg font-semibold text-white mb-2">Delivery Updates</h3>
-                <p className="text-gray-400 text-sm">We'll send you tracking information via SMS</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Order Items */}
-        <Card className="bg-gray-800/30 backdrop-blur-lg border border-blue-500/20 mb-8">
-          <CardContent className="p-8">
-            <h2 className="text-xl font-semibold text-white mb-6">Your Items</h2>
-            <div className="space-y-4">
-              {orderData.items.map((item: any, index: number) => {
-                const price = getPrice(item);
-                
-                return (
-                  <div key={index} className="flex items-center space-x-4 p-4 bg-gray-700/30 rounded-lg">
-                    <div className="w-16 h-16 bg-gray-600 rounded-lg flex items-center justify-center">
-                      <Package className="w-8 h-8 text-gray-400" />
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="text-white font-semibold">{item.name}</h3>
-                      <p className="text-gray-400">Qty: {item.quantity}</p>
-                    </div>
-                    <span className="text-green-400 font-bold">৳{new Intl.NumberFormat('en-US').format(price * item.quantity)}</span>
+          {/* Timeline What happens next */}
+          <Card className="glass-card rounded-[28px] border border-white/10 bg-white/5 text-left text-white">
+            <CardContent className="space-y-6 p-6 sm:p-8">
+              <h3 className="text-xs font-black uppercase tracking-wider text-[#f8fafc] border-b border-white/5 pb-2">
+                Order Timeline
+              </h3>
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                <div className="text-center space-y-3">
+                  <div className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mx-auto text-[#e11d48]">
+                    <Package className="w-5 h-5" />
                   </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
+                  <h4 className="text-xs font-black uppercase text-white">1. Preparation</h4>
+                    <p className="text-[10px] text-white/40 font-medium">Your order is being verified and boxed.</p>
+                </div>
+                <div className="text-center space-y-3">
+                  <div className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mx-auto text-[#f8fafc]">
+                    <Truck className="w-5 h-5" />
+                  </div>
+                  <h4 className="text-xs font-black uppercase text-white">2. Matchday Transit</h4>
+                  <p className="text-[10px] text-white/40 font-medium">Couriers log ship out routes.</p>
+                </div>
+                <div className="text-center space-y-3">
+                  <div className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mx-auto text-white/60">
+                    <Mail className="w-5 h-5" />
+                  </div>
+                  <h4 className="text-xs font-black uppercase text-white">3. Delivery Logs</h4>
+                  <p className="text-[10px] text-white/40 font-medium">Track your drops via SMS alert updates.</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Link to="/">
-            <Button className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white px-8 py-3 rounded-lg font-semibold transition-all duration-300">
-              Continue Shopping
-            </Button>
-          </Link>
-        </div>
+          {/* Action */}
+          <div className="flex justify-center pt-4">
+            <Link to="/">
+              <Button className="bg-[#e11d48] hover:bg-[#be123c] text-white text-xs font-black uppercase tracking-widest px-8 py-5 rounded-full flex items-center gap-2 transition-all duration-300">
+                Continue Shopping <ArrowRight className="w-4 h-4" />
+              </Button>
+            </Link>
+          </div>
 
-        {/* Contact Info */}
-        <div className="text-center mt-12 p-6 bg-gray-800/20 rounded-lg">
-          <p className="text-gray-400 mb-2">Need help with your order?</p>
-          <p className="text-white">Contact us at <span className="text-green-400"> নিত্য বাজার ফেসবুক পেজ</span> or call <span className="text-green-400">📌 WhatsApp: 01706003435</span></p>
+          {/* Support Info */}
+          <div className="text-center text-xs text-white/40 font-medium border-t border-white/5 pt-8">
+            Need support? Send us a DM on Instagram or reach out via WhatsApp at <span className="text-white font-bold">01706003435</span>.
+          </div>
         </div>
       </div>
-    </div>
+    </PageTransition>
   );
 };
 

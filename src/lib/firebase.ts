@@ -9,14 +9,14 @@ import {
 } from 'firebase/auth';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyDtMBfb_9ivHVgVzl2nBiu_MZnbFTX-_Q0",
-  authDomain: "nittobazarbd.firebaseapp.com",
-  databaseURL: "https://nittobazarbd-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "nittobazarbd",
-  storageBucket: "nittobazarbd.firebasestorage.app",
-  messagingSenderId: "879013081861",
-  appId: "1:879013081861:web:484b497c48f072abcdfd6c",
-  measurementId: "G-NMHGPTQVQ8"
+  apiKey: "AIzaSyCfLTf3NJ_Cx_C83Ssn0_2xf_gaj752qU0",
+  authDomain: "tusharbro-de497.firebaseapp.com",
+  projectId: "tusharbro-de497",
+  storageBucket: "tusharbro-de497.firebasestorage.app",
+  messagingSenderId: "371125213846",
+  appId: "1:371125213846:web:8771f4e98423c2705fc0b7",
+  measurementId: "G-7PZ782Y8ZG",
+  databaseURL: "https://tusharbro-de497-default-rtdb.firebaseio.com"
 };
 
 const app = initializeApp(firebaseConfig);

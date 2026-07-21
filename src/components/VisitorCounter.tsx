@@ -60,10 +60,10 @@ const VisitorCounter = () => {
   const display = count != null ? count.toLocaleString() : '—';
 
   return (
-    <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground py-2">
-      <Eye className="w-3.5 h-3.5 text-brand-green" />
+    <div className="flex items-center justify-center gap-2 text-xs text-white/40 py-2">
+      <Eye className="w-3.5 h-3.5 text-[#D4AF37]" />
       <span>
-        <span className="font-semibold text-brand-green">{display}</span> visitors
+        Total Views: <span className="font-black text-white">{display}</span>
       </span>
     </div>
   );

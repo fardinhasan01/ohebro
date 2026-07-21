@@ -27,7 +27,7 @@ const FlashSaleSection = () => {
   return (
     <section className="mx-4 my-6">
       <FadeInView>
-        <div className="max-w-7xl mx-auto rounded-2xl bg-gradient-to-r from-brand-green to-[#22c55e] p-5 sm:p-6 text-white shadow-xl shadow-green-600/20">
+        <div className="max-w-7xl mx-auto rounded-2xl bg-gradient-to-r from-[#7f1d1d] via-[#e11d48] to-[#fb7185] p-5 sm:p-6 text-white shadow-xl shadow-red-600/20">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 mb-1">
@@ -50,7 +50,7 @@ const FlashSaleSection = () => {
                 <span>{pad(time.s)}</span>
               </div>
               <Link to="/shop">
-                <Button className="bg-white text-brand-green hover:bg-brand-gray font-semibold rounded-xl h-10 px-5 shadow-md transition-transform duration-300 hover:scale-[1.02]">
+                <Button className="bg-white text-[#be123c] hover:bg-brand-gray font-semibold rounded-xl h-10 px-5 shadow-md transition-transform duration-300 hover:scale-[1.02]">
                   এখনই অর্ডার করুন
                 </Button>
               </Link>

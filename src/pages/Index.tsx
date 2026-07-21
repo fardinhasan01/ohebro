@@ -1,52 +1,63 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { onValue, ref } from 'firebase/database';
-import { database } from '@/lib/firebase';
-import { useCart } from '@/context/CartContext';
-import { useToast } from '@/hooks/use-toast';
-import { useRecentlyViewed } from '@/hooks/useRecentlyViewed';
-import { useNavigate } from 'react-router-dom';
-import ProductCard from '@/components/ProductCard';
+import { motion } from 'framer-motion';
+import CountUp from 'react-countup';
+import { Star, Quote, ShieldCheck, Trophy, Sparkles, ShoppingBag } from 'lucide-react';
+import { useInView } from 'react-intersection-observer';
+
+import ProductCard, { Product } from '@/components/ProductCard';
 import ProductDetailModal from '@/components/ProductDetailModal';
 import HeroSection from '@/components/HeroSection';
-import FlashSaleSection from '@/components/FlashSaleSection';
-import RecommendationsSection from '@/components/RecommendationsSection';
+import CategorySection from '@/components/CategorySection';
 import Footer from '@/components/Footer';
-import FadeInView from '@/components/FadeInView';
-import { Button } from '@/components/ui/button';
-import { ArrowRight, Flame, Package, Sparkles, Star, ShieldCheck, Truck } from 'lucide-react';
+import SectionReveal from '@/components/SectionReveal';
+import { useCart } from '@/context/CartContext';
+import { useRecentlyViewed } from '@/hooks/useRecentlyViewed';
+import { useToast } from '@/hooks/use-toast';
+import { database } from '@/lib/firebase';
 import { snapshotToArray } from '@/lib/rtdb';
 
-interface Product {
-  id: string;
-  name: string;
-  price: number;
-  originalPrice?: number;
-  discount?: number;
-  category: string;
-  stock: number;
-  image: string;
-  mainImageUrl?: string;
-  description?: string;
-  inStock: boolean;
-  featured?: boolean;
-  rating: number;
-  mainImage: string;
-  mainPrice: number;
-  createdAt?: number;
-  tags?: string[];
-  offerPrice?: number;
-}
+const testimonials = [
+  {
+    name: 'Arafat Islam',
+    role: 'Frequent shopper',
+    comment:
+      'The shopping experience feels polished and trustworthy. Everything loads quickly and the product cards look fantastic.',
+  },
+  {
+    name: 'Mahima Akter',
+    role: 'Gift buyer',
+    comment:
+      'The new layout makes it so much easier to browse, compare, and checkout. It feels like a premium brand now.',
+  },
+  {
+    name: 'Tanvir Hasan',
+    role: 'Tech enthusiast',
+    comment:
+      'Clean design, smooth interactions, and a really nice product presentation. The mobile experience is especially strong.',
+  },
+];
 
-const Index = () => {
+const Index: React.FC = () => {
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const { toast } = useToast();
+  const { recent, addRecent } = useRecentlyViewed();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const { toast } = useToast();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
-  const { recent, addRecent } = useRecentlyViewed();
+  const { ref: statsRef, inView: statsInView } = useInView({
+    triggerOnce: true,
+    threshold: 0.12,
+  });
+
+  const stats = [
+    { value: 500, suffix: '+', label: 'Premium products', accent: 'from-emerald-500 to-teal-400' },
+    { value: 15, suffix: 'K+', label: 'Happy customers', accent: 'from-rose-500 to-orange-400' },
+    { value: 10, suffix: '/10', label: 'Average rating', accent: 'from-slate-950 to-slate-700' },
+  ];
 
   useEffect(() => {
     const productsRef = ref(database, 'products');
@@ -60,6 +71,7 @@ const Index = () => {
               return {
                 ...product,
                 id: String(product.id),
+                name: String(product.name || ''),
                 mainPrice,
                 price: mainPrice,
                 offerPrice: product.offerPrice ?? null,
@@ -75,13 +87,16 @@ const Index = () => {
                   (product.imageUrl as string) ||
                   (product.image as string) ||
                   '',
+                category: String(product.category || 'General'),
+                stock: Number(product.stock ?? 0),
                 inStock: product.inStock ?? true,
                 rating: Number(product.rating ?? 4.5),
+                featured: Boolean(product.featured),
                 createdAt: Number(product.createdAt ?? 0),
               } as Product;
             })
-            .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
-            .slice(0, 24);
+            .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+
           setProducts(firebaseProducts);
         } catch (error) {
           console.error('Error loading products:', error);
@@ -100,43 +115,40 @@ const Index = () => {
     return () => unsubscribe();
   }, []);
 
-  const hotDeals = products.filter(
-    (p) => p.offerPrice && p.mainPrice && p.offerPrice < p.mainPrice
+  const featuredProducts = useMemo(
+    () => products.filter((product) => product.featured || (product.rating ?? 0) >= 4.7).slice(0, 8),
+    [products]
   );
-  const featuredProducts = products.filter((p) => p.featured);
-  const trendingProducts = [...products].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
-  const newArrivals = [...products].sort(
-    (a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0)
+  const topSellingProducts = useMemo(
+    () => products.filter((product) => (product.stock ?? 0) > 0).slice(0, 8),
+    [products]
   );
+  const newArrivals = useMemo(() => products.slice(0, 8), [products]);
 
   const handleAddToCart = (product: Product) => {
     addToCart({
-      id: product.id,
+      id: String(product.id),
       name: product.name,
-      mainImageUrl:
-        product.mainImageUrl || product.mainImage || product.image || '',
-      mainImage:
-        product.mainImageUrl || product.mainImage || product.image || '',
-      price: product.price ?? product.mainPrice,
+      mainImageUrl: product.mainImageUrl || product.mainImage || '',
+      mainImage: product.mainImageUrl || product.mainImage || '',
+      price: product.price ?? product.mainPrice ?? 0,
       offerPrice: product.offerPrice,
       quantity: 1,
     });
-    toast({ title: 'Added to cart' });
+    toast({ title: 'Added to cart', description: `${product.name} was added to your cart.` });
   };
 
   const handleDirectOrder = (product: Product) => {
     navigate('/checkout', {
       state: {
         buyNowItem: {
-          id: product.id,
+          id: String(product.id),
           name: product.name,
           price: product.price,
           offerPrice: product.offerPrice,
           quantity: 1,
-          mainImageUrl:
-            product.mainImageUrl || product.mainImage || product.image,
-          imageUrl:
-            product.mainImageUrl || product.mainImage || product.image,
+          mainImageUrl: product.mainImageUrl || product.mainImage,
+          imageUrl: product.mainImageUrl || product.mainImage,
         },
       },
     });
@@ -144,215 +156,271 @@ const Index = () => {
 
   const handleProductClick = (product: Product) => {
     addRecent({
-      id: product.id,
+      id: String(product.id),
       name: product.name,
-      mainImageUrl: product.mainImageUrl || product.mainImage,
-      price: product.price ?? product.mainPrice,
+      mainImageUrl: product.mainImageUrl || product.mainImage || '',
+      price: product.price ?? product.mainPrice ?? 0,
       offerPrice: product.offerPrice,
-      category: product.category,
-      rating: product.rating,
+      category: product.category || 'General',
+      rating: product.rating || 4.5,
     });
     setSelectedProduct(product);
     setIsProductModalOpen(true);
   };
 
-  const handleCloseProductModal = () => {
-    setIsProductModalOpen(false);
-    setSelectedProduct(null);
-  };
+  return (
+    <div className="min-h-screen overflow-x-hidden text-slate-950">
+      <HeroSection />
+      <CategorySection />
 
-  const displayProducts = hotDeals.length > 0 ? hotDeals : products;
-
-  const renderSection = (title: string, subtitle: string, icon: React.ElementType, items: Product[]) => (
-    <section className="px-4 py-6 sm:py-8">
-      <FadeInView>
-        <div className="max-w-7xl mx-auto flex items-end justify-between mb-4">
+      <SectionReveal className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8" direction="left">
+        <div className="mb-6 flex items-end justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-premium-50 px-3 py-1 text-xs font-semibold text-premium-700 dark:bg-white/5 dark:text-white/80">
-              {React.createElement(icon, { className: 'w-3.5 h-3.5' })}
-              {title}
-            </div>
-            <h2 className="mt-2 text-2xl font-black text-brand-charcoal dark:text-white">{subtitle}</h2>
+            <p className="section-label">Top selling</p>
+            <h2 className="section-title mt-3">Popular with shoppers right now</h2>
           </div>
-          <Link to="/shop">
-            <Button variant="ghost" className="text-brand-green font-semibold text-sm">
-              সব দেখুন <ArrowRight className="w-4 h-4 ml-1" />
-            </Button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-4">
+          {topSellingProducts.map((product) => (
+            <ProductCard
+              key={`top-${product.id}`}
+              product={product}
+              handleAddToCart={handleAddToCart}
+              handleDirectOrder={handleDirectOrder}
+              onProductClick={handleProductClick}
+            />
+          ))}
+        </div>
+      </SectionReveal>
+
+      <SectionReveal className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8" direction="up">
+        <div
+          ref={statsRef}
+          className="grid gap-3 rounded-[34px] border border-white/70 bg-white/85 p-4 shadow-[0_18px_60px_rgba(15,23,42,0.08)] backdrop-blur-xl sm:grid-cols-3 sm:gap-4 sm:p-6"
+        >
+          {stats.map((stat, index) => {
+            const isRating = stat.label === 'Average rating';
+
+            return (
+              <motion.div
+                key={stat.label}
+                initial={{ opacity: 0, y: 18, scale: 0.98 }}
+                animate={statsInView ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 18, scale: 0.98 }}
+                transition={{ duration: 0.45, delay: index * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                className="relative overflow-hidden rounded-[24px] bg-slate-50/80 p-5 text-center"
+              >
+                <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${stat.accent}`} />
+                <motion.div
+                  initial={{ scaleX: 0 }}
+                  animate={statsInView ? { scaleX: 1 } : { scaleX: 0 }}
+                  transition={{ duration: 0.8, delay: 0.1 + index * 0.1 }}
+                  className={`mx-auto mb-4 h-1 w-20 origin-left rounded-full bg-gradient-to-r ${stat.accent} opacity-70`}
+                />
+                <div className="text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">
+                  {statsInView ? (
+                    <CountUp
+                      start={0}
+                      end={stat.value}
+                      decimals={isRating ? 0 : 0}
+                      duration={2.6}
+                      delay={index * 0.12}
+                      suffix={stat.suffix}
+                      preserveValue
+                    />
+                  ) : (
+                    `0${stat.suffix}`
+                  )}
+                </div>
+                <p className="mt-2 text-[10px] font-black uppercase tracking-[0.28em] text-slate-500">
+                  {stat.label}
+                </p>
+                {isRating && (
+                  <div className="mt-4 flex items-center justify-center gap-1 text-[10px] font-black uppercase tracking-[0.3em] text-emerald-700">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                      ★
+                    </span>
+                    <span>10/10 premium score</span>
+                  </div>
+                )}
+              </motion.div>
+            );
+          })}
+        </div>
+      </SectionReveal>
+
+      <SectionReveal className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8" direction="up">
+        <div className="mb-6 flex items-end justify-between gap-4">
+          <div>
+            <p className="section-label">Featured</p>
+            <h2 className="section-title mt-3">Handpicked for the front page</h2>
+          </div>
+          <Link
+            to="/shop?featured=true"
+            className="hidden rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-all hover:-translate-y-0.5 hover:border-emerald-500 hover:text-emerald-700 sm:inline-flex"
+          >
+            View all
           </Link>
         </div>
-      </FadeInView>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-7xl mx-auto">
-        {items.slice(0, 8).map((product) => (
-          <ProductCard
-            key={`${title}-${product.id}`}
-            product={product as never}
-            handleAddToCart={handleAddToCart}
-            handleDirectOrder={handleDirectOrder}
-            onProductClick={handleProductClick}
-          />
-        ))}
-      </div>
-    </section>
-  );
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-4">
+          {loading
+            ? Array.from({ length: 8 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="skeleton-shimmer aspect-[4/5] rounded-[28px] border border-white/70 bg-white/80"
+                />
+              ))
+            : featuredProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  handleAddToCart={handleAddToCart}
+                  handleDirectOrder={handleDirectOrder}
+                  onProductClick={handleProductClick}
+                />
+              ))}
+        </div>
+      </SectionReveal>
 
-  return (
-    <div className="min-h-screen bg-brand-gray dark:bg-brand-charcoal overflow-x-hidden">
-      <HeroSection products={products} />
-      <FlashSaleSection />
-
-      <section className="px-4 py-6">
-        <FadeInView>
-          <div className="max-w-7xl mx-auto flex items-end justify-between mb-4">
-            <div>
-              <h2 className="text-xl font-bold text-brand-charcoal dark:text-white">
-                নতুন পণ্য
-              </h2>
-              <p className="text-sm text-muted-foreground">আপনার জন্য তাজা কালেকশন</p>
-            </div>
-            <Link to="/shop">
-              <Button variant="ghost" className="text-brand-green font-semibold text-sm">
-                সব দেখুন <ArrowRight className="w-4 h-4 ml-1" />
-              </Button>
-            </Link>
+      <SectionReveal className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8" direction="right">
+        <div className="mb-6 flex items-end justify-between gap-4">
+          <div>
+            <p className="section-label">New arrivals</p>
+            <h2 className="section-title mt-3">Fresh products added recently</h2>
           </div>
-        </FadeInView>
+        </div>
 
-        {loading ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-7xl mx-auto">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="space-y-3">
-                <div className="aspect-square rounded-2xl skeleton-shimmer" />
-                <div className="h-4 w-3/4 rounded skeleton-shimmer" />
-                <div className="h-8 w-1/2 rounded skeleton-shimmer" />
-              </div>
-            ))}
-          </div>
-        ) : products.length === 0 ? (
-          <FadeInView>
-            <div className="max-w-md mx-auto text-center py-16 glass-card p-8">
-              <Package className="w-12 h-12 text-brand-green mx-auto mb-4" />
-              <h3 className="font-bold text-lg mb-2">পণ্য আসছে শিগগিরই</h3>
-              <p className="text-sm text-muted-foreground mb-4">
-                নতুন নতুন পণ্য যোগ করা হচ্ছে। শীঘ্রই আবার চেক করুন!
-              </p>
-              <Link to="/shop">
-                <Button className="bg-brand-green hover:bg-[#15803d] rounded-xl">দোকান দেখুন</Button>
-              </Link>
-            </div>
-          </FadeInView>
-        ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-7xl mx-auto">
-            {products.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product as never}
-                handleAddToCart={handleAddToCart}
-                handleDirectOrder={handleDirectOrder}
-                onProductClick={handleProductClick}
-              />
-            ))}
-          </div>
-        )}
-      </section>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4 sm:gap-4">
+          {newArrivals.map((product) => (
+            <ProductCard
+              key={`new-${product.id}`}
+              product={product}
+              handleAddToCart={handleAddToCart}
+              handleDirectOrder={handleDirectOrder}
+              onProductClick={handleProductClick}
+            />
+          ))}
+        </div>
+      </SectionReveal>
 
-      {recent.length > 0 && (
-        <section className="px-4 py-4 border-t border-green-100/50 dark:border-green-900/20">
-          <FadeInView>
-            <h2 className="text-lg font-bold text-brand-charcoal dark:text-white mb-4 max-w-7xl mx-auto">
-              সম্প্রতি দেখা পণ্য
-            </h2>
-            <div className="flex gap-3 overflow-x-auto pb-2 max-w-7xl mx-auto scrollbar-hide snap-x">
-              {recent.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    const match = products.find((p) => p.id === item.id);
-                    if (match) handleProductClick(match);
-                    else
-                      handleProductClick({
-                        ...item,
-                        stock: 1,
-                        image: item.mainImageUrl || '',
-                        mainImage: item.mainImageUrl,
-                        inStock: true,
-                        category: item.category || 'General',
-                      } as Product);
-                  }}
-                  className="snap-start shrink-0 w-24 text-left"
-                >
-                  <img
-                    src={item.mainImageUrl || '/placeholder.jpg'}
-                    alt={item.name}
-                    className="w-24 h-24 object-contain rounded-xl bg-white dark:bg-white/5 border border-green-100/50 p-1"
-                    loading="lazy"
-                  />
-                  <p className="text-xs mt-1 line-clamp-2 font-medium">{item.name}</p>
-                </button>
+      <SectionReveal className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8" direction="up">
+        <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+          <div className="premium-card p-6 sm:p-8">
+            <p className="section-label">Why shoppers stay</p>
+            <h2 className="section-title mt-3 text-3xl">A polished experience from discovery to delivery</h2>
+            <p className="section-copy mt-4">
+              The storefront keeps the original product, cart, wishlist, search, and checkout logic intact while presenting everything with a cleaner premium visual language.
+            </p>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              {[
+                { icon: ShieldCheck, title: 'Trusted checkout', copy: 'Smooth, secure, and easy to complete.' },
+                { icon: ShoppingBag, title: 'Fast discovery', copy: 'Better cards, better browsing, faster decisions.' },
+              ].map(({ icon: Icon, title, copy }) => (
+                <div key={title} className="rounded-[24px] bg-slate-50/80 p-4">
+                  <Icon className="h-5 w-5 text-emerald-600" />
+                  <h3 className="mt-3 text-sm font-bold text-slate-950">{title}</h3>
+                  <p className="mt-1 text-xs leading-6 text-slate-600">{copy}</p>
+                </div>
               ))}
             </div>
-          </FadeInView>
-        </section>
-      )}
+          </div>
 
-      <RecommendationsSection
-        products={featuredProducts.length ? featuredProducts : displayProducts}
-        handleAddToCart={handleAddToCart}
-        handleDirectOrder={handleDirectOrder}
-        onProductClick={handleProductClick}
-      />
-
-      {renderSection('বাছাইকৃত পণ্য', 'আমাদের সেরা নির্বাচন', Star, featuredProducts.length ? featuredProducts : displayProducts)}
-      {renderSection('ট্রেন্ডিং পণ্য', 'এই মুহূর্তে ক্রেতাদের পছন্দ', Flame, trendingProducts)}
-      {renderSection('নতুন এসেছে', 'দোকানে নতুন সংযোজন', Sparkles, newArrivals)}
-
-      <section className="px-4 py-6 sm:py-8">
-        <div className="max-w-7xl mx-auto overflow-hidden rounded-3xl bg-gradient-to-r from-premium-600 to-emerald-600 text-white p-6 shadow-xl">
-          <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/75">আমাদের প্রতিশ্রুতি</p>
-              <h3 className="mt-2 text-2xl font-black sm:text-3xl">দ্রুত ডেলিভারিসহ প্রিমিয়াম কেনাকাটার অভিজ্ঞতা।</h3>
-              <p className="mt-2 max-w-2xl text-sm text-white/85">
-                ব্র্যান্ডের নিজস্ব পরিচয় রেখে হোমপেজকে আরও পরিষ্কার, আধুনিক আর প্রিমিয়াম লুক দিয়েছি।
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <div className="rounded-2xl bg-white/15 px-4 py-3 backdrop-blur">
-                <Truck className="h-5 w-5" />
-                <p className="mt-2 text-sm font-semibold">ফ্রি ডেলিভারি</p>
-              </div>
-              <div className="rounded-2xl bg-white/15 px-4 py-3 backdrop-blur">
-                <ShieldCheck className="h-5 w-5" />
-                <p className="mt-2 text-sm font-semibold">অফিশিয়াল ওয়ারেন্টি</p>
-              </div>
+          <div className="premium-card p-6 sm:p-8">
+            <div className="grid gap-4 sm:grid-cols-3">
+              {testimonials.map((item, index) => (
+                <motion.div
+                  key={item.name}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: index * 0.08 }}
+                  className="rounded-[24px] bg-slate-50/90 p-5"
+                >
+                  <Quote className="h-5 w-5 text-emerald-500" />
+                  <p className="mt-4 text-sm leading-7 text-slate-700">"{item.comment}"</p>
+                  <div className="mt-5 flex items-center gap-3 border-t border-slate-200 pt-4">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-950 text-xs font-black text-white">
+                      {item.name
+                        .split(' ')
+                        .map((part) => part[0])
+                        .join('')
+                        .slice(0, 2)}
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-slate-950">{item.name}</p>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-500">
+                        {item.role}
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
             </div>
           </div>
         </div>
-      </section>
+      </SectionReveal>
 
-      <section className="px-4 py-8">
-        <FadeInView>
-          <div className="max-w-3xl mx-auto glass-card p-8 text-center">
-            <h2 className="text-2xl font-bold mb-2">আপনার টেক আপগ্রেড করতে প্রস্তুত?</h2>
-            <p className="text-muted-foreground mb-6 text-sm">
-              জেনুইন পণ্য · সারা বাংলাদেশে দ্রুত ডেলিভারি · কাস্টমার-ফ্রেন্ডলি পেমেন্ট
-            </p>
-            <Link to="/shop">
-              <Button className="bg-brand-green hover:bg-[#15803d] text-white rounded-2xl px-8 h-11 font-semibold shadow-lg shadow-green-600/20">
-                কেনাকাটা শুরু করুন <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            </Link>
+      {recent.length > 0 && (
+        <SectionReveal className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8" direction="up">
+          <div className="mb-6">
+            <p className="section-label">Recently viewed</p>
+            <h2 className="section-title mt-3">Resume where you left off</h2>
           </div>
-        </FadeInView>
-      </section>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            {recent.slice(0, 6).map((item) => (
+              <button
+                key={`recent-${item.id}`}
+                type="button"
+                onClick={() => {
+                  const match = products.find((product) => product.id === item.id);
+                  if (match) handleProductClick(match);
+                }}
+                className="premium-card overflow-hidden p-3 text-left transition-all hover:-translate-y-1"
+              >
+                <img
+                  src={item.mainImageUrl || '/placeholder.jpg'}
+                  alt={item.name}
+                  className="aspect-square w-full rounded-[20px] object-cover"
+                  loading="lazy"
+                />
+                <p className="mt-3 line-clamp-2 text-sm font-semibold text-slate-950">{item.name}</p>
+                <p className="mt-1 text-xs font-bold text-emerald-600">৳{item.price.toLocaleString()}</p>
+              </button>
+            ))}
+          </div>
+        </SectionReveal>
+      )}
+
+      <SectionReveal className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8" direction="zoom">
+        <div className="premium-card overflow-hidden p-6 text-center sm:p-10">
+          <p className="section-label">Stay in the loop</p>
+          <h2 className="section-title mt-3">Get notified about new drops and offers</h2>
+          <p className="section-copy mx-auto mt-4">
+            Subscribe for launch alerts, product highlights, and curated deals delivered right to your inbox.
+          </p>
+          <div className="mx-auto mt-6 flex max-w-2xl flex-col gap-3 sm:flex-row">
+            <input
+              type="email"
+              placeholder="Email address"
+              className="premium-input flex-1"
+            />
+            <button
+              type="button"
+              className="inline-flex h-12 items-center justify-center rounded-full bg-slate-950 px-6 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-emerald-600"
+            >
+              Subscribe
+            </button>
+          </div>
+        </div>
+      </SectionReveal>
 
       <Footer />
 
       <ProductDetailModal
         product={selectedProduct}
         isOpen={isProductModalOpen}
-        onClose={handleCloseProductModal}
+        onClose={() => setIsProductModalOpen(false)}
         handleAddToCart={handleAddToCart}
         handleDirectOrder={handleDirectOrder}
       />

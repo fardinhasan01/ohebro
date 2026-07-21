@@ -98,16 +98,16 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({
             </Button>
             <img
               src="/logo.png"
-              alt="নিত্য বাজার"
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg shrink-0"
+              alt="OheBRO"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg object-cover shrink-0"
             />
             <div className="min-w-0">
               <a
                 href={isNativePlatform() ? undefined : '/'}
                 onClick={goHome}
-                className="text-base sm:text-xl font-bold bg-gradient-to-r from-premium-600 to-emerald-600 bg-clip-text text-transparent truncate block"
+                className="text-base sm:text-xl font-bold bg-gradient-to-r from-premium-600 to-premium-400 bg-clip-text text-transparent truncate block"
               >
-                নিত্য বাজার
+                OheBRO
               </a>
               <span className="text-xs text-gray-500">Admin panel</span>
             </div>
@@ -144,7 +144,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({
                 className={cn(
                   'w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left font-medium touch-manipulation min-h-12',
                   activeTab === id
-                    ? 'bg-gradient-to-r from-premium-600 to-emerald-600 text-white'
+                  ? 'bg-gradient-to-r from-premium-600 to-premium-500 text-white'
                     : 'text-gray-700 hover:bg-gray-100'
                 )}
               >
@@ -198,7 +198,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({
                   className={cn(
                     'relative px-4 py-2.5 rounded-lg font-medium text-sm whitespace-nowrap touch-manipulation min-h-11 flex items-center gap-2 transition-all',
                     activeTab === id
-                      ? 'bg-gradient-to-r from-premium-600 to-emerald-600 text-white shadow-md'
+                      ? 'bg-gradient-to-r from-premium-600 to-premium-500 text-white shadow-md'
                       : 'bg-white/80 text-gray-600 border border-gray-200'
                   )}
                 >
